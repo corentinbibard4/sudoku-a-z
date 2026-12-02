@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudoku, de A à Z</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme et concentré, un cahier d'entraînement, pas un jeu bruyant.
+   IDEA: la page jeux d'un journal : grille à l'encre noire sur papier blanc, annotée au surligneur et au stylo rouge.
+   PICTURE: la grille elle-même, grande, au centre ; le surligneur jaune montre le motif, le rouge barre les éliminations.
+   COLOUR and TYPE: blanc papier, encre noire (bandeau latéral), surligneur jaune en accent ; Archivo pour tout.
+   LAYOUT: bandeau noir des techniques à gauche ; vues Cours / Entraînement / Lexique / Questions ; sur téléphone, barre de navigation en bas. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121316);--ink:light-dark(#141414,#ececec);--mute:light-dark(#5d5f63,#a4a7ad);--rule:light-dark(#d9d9dc,#33363c);
+--side:light-dark(#141414,#0a0b0d);--sideink:#f1f1f1;--sidemute:#9a9ca1;--soft:light-dark(#f4f4f2,#1b1d21);
+--hl:light-dark(#ffe45c,#5e4d00);--zone:light-dark(#fff4c2,#2b2712);--peer:light-dark(#eef1f6,#1f232b);--sel:light-dark(#cfe0ff,#24406e);--cand:light-dark(#43464b,#c3c6cc);
+--key:light-dark(#1f5fd6,#86adff);--x:light-dark(#d92d20,#ff7266);--a:light-dark(#e06f00,#ffa64d);--b:light-dark(#7a3fd1,#c29bff);
+--given:light-dark(#141414,#f4f4f4);--user:light-dark(#1f5fd6,#86adff);--ok:light-dark(#1d7a46,#5fd394)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* le choix fait dans l'app passe avant le thème de Claude ou du système */
+html:root[data-mode=light]{color-scheme:light}html:root[data-mode=dark]{color-scheme:dark}
+.themebtn{margin:14px 10px 0;min-height:40px;padding:6px 14px;border:1.5px solid #ffffff55;border-radius:9px;background:none;color:var(--sideink);font-size:14px;font-weight:600}.themebtn:hover{border-color:#fff}.themebtn.inst{display:block;background:#ffe45c;color:#141414;border-color:#ffe45c}.themebtn[hidden]{display:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.app{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+/* barre latérale */
+.side{background:var(--side);color:var(--sideink);padding:22px 14px 40px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{font-weight:800;font-size:22px;line-height:1.05;padding:0 10px 4px}
+.brand small{display:block;font-weight:500;font-size:13px;color:var(--sidemute);margin-top:6px}
+.grp{margin-top:20px}
+.grp h3{font-size:13px;font-weight:600;color:var(--sidemute);margin:0 10px 6px}
+.tl{list-style:none;margin:0;padding:0}
+.tl button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 10px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px;color:var(--sideink)}
+.tl button:hover{background:#ffffff14}
+.tl button[aria-current=true]{background:#ffe45c;color:#141414;font-weight:600}
+.dot{flex:none;width:11px;height:11px;border-radius:50%;border:1.5px solid currentColor;opacity:.75}
+.dot.half{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}.dot.full{background:currentColor;opacity:1}
+.dot.th{border-style:dashed}
+.mob{display:none}
+/* zone principale */
+.main{padding:clamp(18px,3vw,36px) max(3vw,16px) 48px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top h1{font-size:clamp(28px,3.4vw,44px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.top .lv{color:var(--mute);font-size:15px;margin-top:4px}
+.views{display:flex;gap:4px;border-bottom:2px solid var(--rule);margin-bottom:22px}
+.views button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:10px 14px;min-height:48px;font-weight:600;font-size:16px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.views button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.views svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.seg button{border:0;background:none;padding:9px 16px;min-height:44px;font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:disabled{opacity:.35;cursor:default}
+.work{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.play{display:flex;flex-direction:column}
+/* en guidé, le texte suit la grille ; sinon le pavé passe d'abord */
+.play .board{order:1}.play .coach{order:4}.play .pad{order:2}.play .acts{order:3}.play .legend{order:5}
+.play[data-mode=guide] .coach{order:2}
+.memo{border-top:3px solid var(--ink);padding-top:10px}
+.memo h2{font-size:22px}
+.cours{max-width:760px}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ex{margin:24px 0;padding:0}
+.ex figcaption{background:var(--soft);border-left:5px solid var(--hl);padding:12px 16px;border-radius:0 10px 10px 0;margin:12px 0 10px;max-width:68ch}
+.board.mini{max-width:min(100%,460px);margin:8px 0 0}.board.mini .c{cursor:default}
+/* grille */
+.board{container-type:inline-size;max-width:max(320px,calc(100vh - 250px));margin-inline:auto;display:grid;grid-template-columns:repeat(9,1fr);border:3px solid var(--ink);aspect-ratio:1;width:100%;user-select:none;touch-action:manipulation;background:var(--bg)}
+.c{position:relative;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);display:grid;place-items:center;cursor:pointer;font-size:6.4cqw;font-weight:500;color:var(--user)}
+.c:nth-child(9n){border-right:0}.c:nth-child(n+73){border-bottom:0}
+.c:nth-child(9n+3),.c:nth-child(9n+6){border-right:2.5px solid var(--ink)}
+.c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){border-bottom:2.5px solid var(--ink)}
+.c.g{color:var(--given);font-weight:700}
+.c.peer{background:var(--peer)}.c.zone{background:var(--zone)}.c.same{background:var(--peer);box-shadow:inset 0 0 0 2px var(--key)}
+.c.hl{background:var(--hl);box-shadow:inset 0 0 0 2px light-dark(#c9a400,#ffd60a)}.c.sel{background:var(--sel)}
+.c.bad{color:var(--x)}
+.n{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:2.8cqw;font-weight:600;color:var(--cand);line-height:1}
+.n span{display:grid;place-items:center;border-radius:50%}
+.n .f{color:var(--ink);font-weight:800}
+.n .k{color:#fff;background:var(--key);font-weight:700}.n .a{color:#fff;background:var(--a);font-weight:700}.n .b{color:#fff;background:var(--b);font-weight:700}
+.n .x{color:#fff;background:var(--x);font-weight:800;text-decoration:line-through 2px;box-shadow:0 0 0 2px light-dark(#fff,#121316)}
+.n .gh{opacity:.7}
+/* pavé + actions */
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:14px}
+.pad button{min-height:52px;border:2px solid var(--ink);border-radius:9px;background:var(--bg);font-size:22px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pad button small{font-size:11px;font-weight:500;color:var(--mute);margin-top:3px}
+.pad button.on{background:var(--hl)}.pad button.gone{opacity:.3}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{min-height:44px;padding:8px 14px;border:2px solid var(--ink);border-radius:9px;background:var(--bg);font-weight:600;font-size:15px}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn[aria-pressed=true]{background:var(--hl);color:#141414}
+.btn:disabled{opacity:.35;cursor:default}
+/* coach */
+.coach{margin-top:12px;border-left:5px solid var(--hl);background:var(--soft);padding:14px 16px;border-radius:0 10px 10px 0}
+.coach .obj{font-weight:700}
+.coach p{margin:.45em 0 0}
+.coach .ok{color:var(--ok);font-weight:700}.coach .err{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+/* panneau */
+.lesson h2{font-size:28px;line-height:1.1;margin:0 0 4px;text-wrap:balance}
+.lesson .en{color:var(--mute);font-size:14px}
+.lesson .sum{font-size:17px;font-weight:600;margin:14px 0 0}
+.lesson .body{max-width:68ch}.lesson ul{padding-left:1.2em}
+.tips{background:var(--soft);border-radius:10px;padding:12px 16px;margin-top:14px}
+.tips h4{margin:0 0 4px;font-size:15px}
+.tips ul{margin:0;padding-left:1.1em}
+.prog{margin-top:12px;color:var(--mute);font-size:14px}
+/* questions */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{border:1.5px solid var(--rule);background:var(--bg);border-radius:20px;padding:6px 12px;font-size:14px;min-height:36px}
+.chips button:hover{border-color:var(--ink)}
+.log{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto;padding-right:4px}
+.msg{padding:10px 14px;border-radius:12px;max-width:92%;white-space:pre-wrap}
+.msg.mu{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.msg.mc{align-self:flex-start;background:var(--soft)}
+.msg.mc.wait{color:var(--mute)}
+.ask{display:flex;gap:8px;margin-top:12px;align-items:end}
+.ask textarea{flex:1;font:inherit;font-size:16px;min-height:48px;max-height:160px;padding:10px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.c.no{background-image:repeating-linear-gradient(45deg,transparent 0 7px,var(--rule) 7px 9px)}
+.lesson h3{font-size:19px;margin:22px 0 6px}
+.how{padding-left:1.4em;margin:0}.how li{margin:4px 0;padding-left:4px}
+.modes{font-size:14px;color:var(--mute);margin-top:6px}
+.term{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline dotted 2px var(--key);text-underline-offset:3px;cursor:help}
+.pop{position:absolute;z-index:30;max-width:min(340px,90vw);background:var(--bg);border:2px solid var(--ink);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px #0003;font-size:15px}
+.pop b{display:block}.pop i{color:var(--mute);font-style:normal;font-size:14px}
+.gl{margin:0}.gl dt{font-weight:700;margin-top:12px}.gl dt span{font-weight:500;color:var(--mute)}.gl dd{margin:2px 0 0}
+.gl .flash{background:var(--hl)}
+.gstep{font-size:13px;font-weight:700;color:var(--mute)}
+.gnav{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.coach .gtext{font-size:17px;margin-top:4px}
+@media(max-width:1180px){.work{grid-template-columns:minmax(0,600px)}.memo{max-width:600px}}
+@media(max-width:820px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;inset:0 auto 0 0;width:min(86vw,320px);z-index:40;transform:translateX(-105%);transition:transform .2s}
+ .side.open{transform:none;box-shadow:0 0 0 100vmax #0007}
+ .mob{display:inline-flex;flex:none;width:46px;justify-content:center;font-size:20px;padding:0}
+ .main{padding:0 10px calc(84px + env(safe-area-inset-bottom))}
+ .top{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -10px 10px;padding:8px 10px;border-bottom:1px solid var(--rule)}
+ .top h1{font-size:21px}.top .lv{font-size:13px;margin-top:1px}
+ .views{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;background:var(--bg);border-top:2px solid var(--ink);border-bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding-bottom:env(safe-area-inset-bottom)}
+ .views button{flex-direction:column;gap:2px;font-size:12px;min-height:58px;padding:6px 2px;border-bottom:0;border-top:3px solid transparent;margin:0 0 0;justify-content:center}
+ .views button[aria-selected=true]{border-color:var(--hl);background:var(--soft)}
+ .seg{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin-bottom:10px}
+ .seg button{padding:8px 2px;font-size:14px}
+ .board{max-width:none}
+ .pad{gap:4px;margin-top:8px}.pad button{min-height:48px;font-size:20px;border-width:1.5px}
+ .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+ .acts .btn{padding:6px 2px;font-size:14px;min-height:44px;border-width:1.5px}
+ #bNew{grid-column:span 2}
+ .coach{padding:10px 14px;font-size:15px}.coach .gtext{font-size:16px}
+ .legend{font-size:12px}
+ .lesson h3{font-size:18px}
+ .log{max-height:none}
+}
+@media(max-width:600px){.top h1{font-size:20px}.c{font-size:7cqw}.n{font-size:3.1cqw;inset:1px}}
+@media(prefers-reduced-motion:reduce){.side{transition:none}}
+</style>
+</head>
+<body>
+<div class="pop" id="pop" role="dialog" hidden></div>
+<div class="app">
+ <nav class="side" id="side" aria-label="Techniques">
+  <div class="brand">Sudoku, de A à Z<small>Toutes les techniques, noms SudokuWiki, de Basic à Extreme</small></div>
+  <button class="themebtn" id="theme" type="button"></button>
+  <button class="themebtn inst" id="install" type="button" hidden></button>
+  <div id="nav"></div>
+ </nav>
+ <main class="main">
+  <header class="top">
+   <button class="btn mob" id="menu" aria-controls="side" aria-expanded="false" aria-label="Choisir une technique">☰</button>
+   <div class="ttl"><h1 id="title">Sudoku</h1><div class="lv" id="lv"></div></div>
+  </header>
+  <nav class="views" role="tablist" aria-label="Sections">
+   <button role="tab" data-v="cours" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>Cours</button>
+   <button role="tab" data-v="train" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg>Entraînement</button>
+   <button role="tab" data-v="lex" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 10h8M8 14h8M8 18h5"/></svg>Lexique</button>
+   <button role="tab" data-v="q" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Questions</button>
+  </nav>
+  <section id="vCours" class="view lesson cours" role="tabpanel"></section>
+  <section id="vTrain" class="view" role="tabpanel" hidden>
+   <div class="seg" role="group" aria-label="Mode d'entraînement">
+    <button data-m="guide" aria-pressed="true" title="On te montre où regarder, étape par étape">Guidé</button>
+    <button data-m="spot" aria-pressed="false" title="Touche les cases qui forment le motif">Repérage</button>
+    <button data-m="ex" aria-pressed="false" title="Trouve et applique la technique seul">Solo</button>
+    <button data-m="game" aria-pressed="false" title="Une grille entière de ce niveau">Partie</button>
+   </div>
+   <div class="work">
+    <div class="play" id="play">
+     <div class="board" id="board" role="grid" aria-label="Grille de sudoku"></div>
+     <div class="coach" id="coach" aria-live="polite"></div>
+     <div class="pad" id="pad"></div>
+     <div class="acts">
+      <button class="btn" id="bNotes" aria-pressed="false" title="Touche N">Notes</button>
+      <button class="btn" id="bErase">Effacer</button>
+      <button class="btn" id="bUndo" title="Ctrl+Z">Annuler</button>
+      <button class="btn" id="bAuto">Candidats</button>
+      <button class="btn pri" id="bHint" title="Touche H">Indice</button>
+      <button class="btn" id="bApply" disabled>Appliquer</button>
+      <button class="btn" id="bNew">Nouvelle grille</button>
+     </div>
+     <div class="legend"><span><i style="background:var(--hl)"></i>motif</span><span><i style="background:var(--key)"></i>candidat clé</span><span><i style="background:var(--a)"></i><i style="background:var(--b)"></i>deux couleurs / rôles</span><span><i style="background:var(--x)"></i>à éliminer</span></div>
+    </div>
+    <aside class="memo lesson" id="memo"></aside>
+   </div>
+  </section>
+  <section id="vLex" class="view lesson cours" role="tabpanel" hidden></section>
+  <section id="vQ" class="view cours" role="tabpanel" hidden>
+   <div class="chips" id="chips"></div>
+   <div class="log" id="log"></div>
+   <form class="ask" id="ask"><textarea id="q" rows="2" placeholder="Pose ta question sur le sudoku ou sur la grille d'entraînement…" aria-label="Ta question"></textarea><button class="btn pri" id="send">Envoyer</button></form>
+   <div class="note" id="qnote">Les réponses tiennent compte de la technique choisie et de la grille de l'onglet Entraînement.</div>
+  </section>
+ </main>
+</div>
+<script>
+// Moteur sudoku : solveur "humain" pas à pas + backtracking + générateur.
+// Partagé entre le navigateur (inliné dans la page) et node (génération de la banque).
+const SU = (() => {
+const R = [], C = [], B = [], UNITS = [], UNIT_OF = [], PEERS = [];
+for (let i = 0; i < 81; i++) { R[i] = i / 9 | 0; C[i] = i % 9; B[i] = (R[i] / 3 | 0) * 3 + (C[i] / 3 | 0); }
+for (let u = 0; u < 27; u++) UNITS.push([]);
+for (let i = 0; i < 81; i++) { UNITS[R[i]].push(i); UNITS[9 + C[i]].push(i); UNITS[18 + B[i]].push(i); UNIT_OF[i] = [R[i], 9 + C[i], 18 + B[i]]; }
+for (let i = 0; i < 81; i++) { const s = new Set(); for (const u of UNIT_OF[i]) for (const j of UNITS[u]) if (j !== i) s.add(j); PEERS[i] = [...s]; }
+const UO = [18, 19, 20, 21, 22, 23, 24, 25, 26, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+const ALL = 0x3FE, bit = d => 1 << d, has = (m, d) => (m >> d) & 1;
+const pc = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+const digs = m => { const a = []; for (let d = 1; d <= 9; d++) if (m >> d & 1) a.push(d); return a; };
+const sees = (a, b) => a !== b && (R[a] === R[b] || C[a] === C[b] || B[a] === B[b]);
+const cn = i => `L${R[i] + 1}C${C[i] + 1}`;
+const cl = a => a.map(cn).join(', ');
+const un = u => u < 9 ? `la ligne ${u + 1}` : u < 18 ? `la colonne ${u - 8}` : `le bloc ${u - 17}`;
+const dl = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
+
+function combos(arr, k, start = 0, cur = [], out = []) {
+  if (cur.length === k) { out.push(cur.slice()); return out; }
+  for (let i = start; i < arr.length; i++) { cur.push(arr[i]); combos(arr, k, i + 1, cur, out); cur.pop(); }
+  return out;
+}
+
+// ---------- état ----------
+function parse(p) { const v = []; for (let i = 0; i < 81; i++) { const ch = p[i]; v.push(ch >= '1' && ch <= '9' ? +ch : 0); } return v; }
+function initCands(v) {
+  const c = new Array(81).fill(0);
+  for (let i = 0; i < 81; i++) { if (v[i]) continue; let m = ALL; for (const j of PEERS[i]) if (v[j]) m &= ~bit(v[j]); c[i] = m; }
+  return c;
+}
+const fromString = p => { const v = parse(p); return { v, c: initCands(v) }; };
+const clone = s => ({ v: s.v.slice(), c: s.c.slice() });
+function apply(s, st) {
+  for (const [i, d] of st.place) { s.v[i] = d; s.c[i] = 0; for (const j of PEERS[i]) s.c[j] &= ~bit(d); }
+  for (const [i, d] of st.elim) s.c[i] &= ~bit(d);
+}
+const cellsWith = (s, cells, d) => cells.filter(i => !s.v[i] && has(s.c[i], d));
+const placedIn = (s, u, d) => UNITS[u].some(i => s.v[i] === d);
+const step = (t, o) => Object.assign({ t, d: 0, cells: [], units: [], place: [], elim: [], marks: [], txt: '' }, o);
+// strong links : unités où un chiffre n'a que 2 places
+function links(s, d) {
+  const out = [];
+  for (let u = 0; u < 27; u++) { const cs = cellsWith(s, UNITS[u], d); if (cs.length === 2) out.push([cs[0], cs[1], u]); }
+  return out;
+}
+const lineCell = (o, L, x) => o === 0 ? L * 9 + x : x * 9 + L; // o=0 : lignes de base, o=1 : colonnes de base
+const lineName = (o, L) => o === 0 ? `ligne ${L + 1}` : `colonne ${L + 1}`;
+
+// ---------- techniques ----------
+const T = {};
+T['full-house'] = s => {
+  for (const u of UO) {
+    const e = UNITS[u].filter(i => !s.v[i]); if (e.length !== 1) continue;
+    let m = ALL; for (const i of UNITS[u]) if (s.v[i]) m &= ~bit(s.v[i]);
+    const d = digs(m)[0], i = e[0];
+    return step('full-house', { d, cells: UNITS[u].slice(), units: [u], place: [[i, d]], marks: [[i, d, 'k']],
+      txt: `Dans ${un(u)}, il ne reste qu'une case vide : ${cn(i)}. Le seul chiffre manquant est le ${d}.` });
+  }
+};
+T['hidden-single'] = s => {
+  for (const u of UO) for (let d = 1; d <= 9; d++) {
+    if (placedIn(s, u, d)) continue;
+    const cs = cellsWith(s, UNITS[u], d); if (cs.length !== 1) continue;
+    const i = cs[0];
+    return step('hidden-single', { d, cells: UNITS[u].slice(), units: [u], place: [[i, d]], marks: [[i, d, 'k']],
+      txt: `Dans ${un(u)}, le ${d} ne peut aller qu'en ${cn(i)} : toutes les autres cases vides voient déjà un ${d} (dans leur ligne, colonne ou bloc).` });
+  }
+};
+T['naked-single'] = s => {
+  for (let i = 0; i < 81; i++) if (!s.v[i] && pc(s.c[i]) === 1) {
+    const d = digs(s.c[i])[0];
+    return step('naked-single', { d, cells: [i, ...PEERS[i].filter(j => s.v[j])], units: UNIT_OF[i].slice(), place: [[i, d]], marks: [[i, d, 'k']],
+      txt: `${cn(i)} n'a plus qu'un seul candidat : le ${d}. Sa ligne, sa colonne et son bloc éliminent tous les autres chiffres.` });
+  }
+};
+T['pointing'] = s => {
+  for (let b = 0; b < 9; b++) for (let d = 1; d <= 9; d++) {
+    const cs = cellsWith(s, UNITS[18 + b], d); if (cs.length < 2) continue;
+    for (const [o, key] of [[0, R], [1, C]]) {
+      if (!cs.every(i => key[i] === key[cs[0]])) continue;
+      const L = key[cs[0]], line = o === 0 ? L : 9 + L;
+      const el = cellsWith(s, UNITS[line], d).filter(i => B[i] !== b);
+      if (el.length) return step('pointing', { d, cells: cs, units: [18 + b, line], elim: el.map(i => [i, d]), marks: cs.map(i => [i, d, 'k']),
+        txt: `Dans le bloc ${b + 1}, tous les ${d} possibles sont sur la ${lineName(o, L)} (${cl(cs)}). Le ${d} du bloc sera donc sur cette ${o ? 'colonne' : 'ligne'} : on l'élimine du reste de la ${lineName(o, L)}.` });
+    }
+  }
+};
+T['claiming'] = s => {
+  for (let u = 0; u < 18; u++) for (let d = 1; d <= 9; d++) {
+    const cs = cellsWith(s, UNITS[u], d); if (cs.length < 2 || !cs.every(i => B[i] === B[cs[0]])) continue;
+    const b = B[cs[0]], el = cellsWith(s, UNITS[18 + b], d).filter(i => !cs.includes(i));
+    if (el.length) return step('claiming', { d, cells: cs, units: [u, 18 + b], elim: el.map(i => [i, d]), marks: cs.map(i => [i, d, 'k']),
+      txt: `Sur ${un(u)}, le ${d} ne peut être que dans le bloc ${b + 1} (${cl(cs)}). Ce ${d} du bloc est donc pris par ${un(u)} : on l'élimine des autres cases du bloc ${b + 1}.` });
+  }
+};
+const NAMES_N = { 2: 'paire', 3: 'triplet', 4: 'quadruplet' };
+function nakedSubset(n, id) {
+  return s => {
+    for (const u of UO) {
+      const cells = UNITS[u].filter(i => !s.v[i] && pc(s.c[i]) >= 2 && pc(s.c[i]) <= n);
+      for (const cb of combos(cells, n)) {
+        let m = 0; for (const i of cb) m |= s.c[i]; if (pc(m) !== n) continue;
+        const el = []; for (const i of UNITS[u]) if (!s.v[i] && !cb.includes(i)) for (const d of digs(s.c[i] & m)) el.push([i, d]);
+        if (!el.length) continue;
+        const ds = digs(m);
+        return step(id, { cells: cb, units: [u], elim: el, marks: cb.flatMap(i => digs(s.c[i]).map(d => [i, d, 'k'])),
+          txt: `Dans ${un(u)}, les ${n} cases ${cl(cb)} ne contiennent à elles toutes que les candidats ${dl(ds)}. Ces ${n} chiffres vont forcément s'y placer (un par case) : on les retire de toutes les autres cases de ${un(u)}.` });
+      }
+    }
+  };
+}
+function hiddenSubset(n, id) {
+  return s => {
+    for (const u of UO) {
+      const ds = []; const pos = {};
+      for (let d = 1; d <= 9; d++) { if (placedIn(s, u, d)) continue; const cs = cellsWith(s, UNITS[u], d); if (cs.length >= 2 && cs.length <= n) { ds.push(d); pos[d] = cs; } }
+      for (const cb of combos(ds, n)) {
+        const set = new Set(); for (const d of cb) for (const i of pos[d]) set.add(i);
+        if (set.size !== n) continue;
+        const cells = [...set], keep = cb.reduce((m, d) => m | bit(d), 0);
+        const el = []; for (const i of cells) for (const d of digs(s.c[i] & ~keep)) el.push([i, d]);
+        if (!el.length) continue;
+        return step(id, { cells, units: [u], elim: el, marks: cells.flatMap(i => cb.filter(d => has(s.c[i], d)).map(d => [i, d, 'k'])),
+          txt: `Dans ${un(u)}, les chiffres ${dl(cb)} n'ont que ${n} places possibles : ${cl(cells)}. Ces cases leur sont réservées : on efface tous leurs autres candidats.` });
+      }
+    }
+  };
+}
+function fish(n, id, label) {
+  return s => {
+    for (let d = 1; d <= 9; d++) for (const o of [0, 1]) {
+      const base = [], pos = {};
+      for (let L = 0; L < 9; L++) { const p = []; for (let x = 0; x < 9; x++) { const i = lineCell(o, L, x); if (!s.v[i] && has(s.c[i], d)) p.push(x); } if (p.length >= 2 && p.length <= n) { base.push(L); pos[L] = p; } }
+      for (const cb of combos(base, n)) {
+        const cover = new Set(); for (const L of cb) for (const x of pos[L]) cover.add(x);
+        if (cover.size !== n) continue;
+        const cov = [...cover].sort((a, b) => a - b), el = [];
+        for (const x of cov) for (let L = 0; L < 9; L++) { if (cb.includes(L)) continue; const i = lineCell(o, L, x); if (!s.v[i] && has(s.c[i], d)) el.push([i, d]); }
+        if (!el.length) continue;
+        const cells = cb.flatMap(L => pos[L].map(x => lineCell(o, L, x)));
+        const bn = o ? 'colonnes' : 'lignes', cvn = o ? 'lignes' : 'colonnes';
+        return step(id, { d, cells, units: [...cb.map(L => o ? 9 + L : L), ...cov.map(x => o ? x : 9 + x)], elim: el, marks: cells.map(i => [i, d, 'k']),
+          txt: `${label} sur le ${d} : dans les ${bn} ${dl(cb.map(L => L + 1))}, le ${d} n'est possible que dans les ${cvn} ${dl(cov.map(x => x + 1))}. Ces ${n} ${bn} placeront leurs ${n} « ${d} » dans ces ${n} ${cvn} : partout ailleurs dans ces ${cvn}, le ${d} est impossible.` });
+      }
+    }
+  };
+}
+T['naked-pair'] = nakedSubset(2, 'naked-pair');
+T['hidden-pair'] = hiddenSubset(2, 'hidden-pair');
+T['naked-triple'] = nakedSubset(3, 'naked-triple');
+T['hidden-triple'] = hiddenSubset(3, 'hidden-triple');
+T['naked-quad'] = nakedSubset(4, 'naked-quad');
+T['hidden-quad'] = hiddenSubset(4, 'hidden-quad');
+T['x-wing'] = fish(2, 'x-wing', 'X-Wing');
+T['swordfish'] = fish(3, 'swordfish', 'Swordfish');
+T['jellyfish'] = fish(4, 'jellyfish', 'Jellyfish');
+
+T['skyscraper'] = s => {
+  for (let d = 1; d <= 9; d++) for (const o of [0, 1]) {
+    const lines = [];
+    for (let L = 0; L < 9; L++) { const p = []; for (let x = 0; x < 9; x++) { const i = lineCell(o, L, x); if (!s.v[i] && has(s.c[i], d)) p.push(x); } if (p.length === 2) lines.push([L, p]); }
+    for (const [[L1, p1], [L2, p2]] of combos(lines, 2)) for (const x of p1) {
+      if (!p2.includes(x)) continue;
+      const y1 = p1.find(t => t !== x), y2 = p2.find(t => t !== x); if (y1 === y2) continue;
+      const e1 = lineCell(o, L1, y1), e2 = lineCell(o, L2, y2), b1 = lineCell(o, L1, x), b2 = lineCell(o, L2, x);
+      const el = []; for (let i = 0; i < 81; i++) if (i !== e1 && i !== e2 && !s.v[i] && has(s.c[i], d) && sees(i, e1) && sees(i, e2)) el.push([i, d]);
+      if (!el.length) continue;
+      return step('skyscraper', { d, cells: [b1, e1, b2, e2], units: [o ? 9 + L1 : L1, o ? 9 + L2 : L2], elim: el, marks: [[b1, d, 'b'], [b2, d, 'b'], [e1, d, 'a'], [e2, d, 'a']],
+        txt: `Skyscraper sur le ${d} : les ${o ? 'colonnes' : 'lignes'} ${L1 + 1} et ${L2 + 1} n'ont chacune que deux ${d}, et ils partagent la ${o ? 'ligne' : 'colonne'} ${x + 1} (la base). Un seul des deux ${d} de la base peut être vrai, donc au moins un des deux sommets ${cn(e1)} ou ${cn(e2)} est un ${d}. Toute case qui voit les deux sommets perd son ${d}.` });
+    }
+  }
+};
+T['two-string-kite'] = s => {
+  for (let d = 1; d <= 9; d++) {
+    const rows = [], cols = [];
+    for (let L = 0; L < 9; L++) { const r = cellsWith(s, UNITS[L], d); if (r.length === 2) rows.push(r); const c = cellsWith(s, UNITS[9 + L], d); if (c.length === 2) cols.push(c); }
+    for (const rp of rows) for (const cp of cols) for (const rb of rp) for (const cb of cp) {
+      const ra = rp.find(i => i !== rb), ca = cp.find(i => i !== cb);
+      if (rb === cb || ra === ca || ra === cb || ca === rb || B[rb] !== B[cb] || B[ra] === B[rb] || B[ca] === B[cb]) continue;
+      const x = R[ca] * 9 + C[ra];
+      if (s.v[x] || !has(s.c[x], d)) continue;
+      return step('two-string-kite', { d, cells: [ra, rb, cb, ca], units: [R[ra], 9 + C[ca], 18 + B[rb]], elim: [[x, d]], marks: [[rb, d, 'b'], [cb, d, 'b'], [ra, d, 'a'], [ca, d, 'a']],
+        txt: `2-String Kite sur le ${d} : la ligne ${R[ra] + 1} n'a que deux ${d} (${cn(ra)}, ${cn(rb)}) et la colonne ${C[ca] + 1} aussi (${cn(ca)}, ${cn(cb)}). ${cn(rb)} et ${cn(cb)} sont dans le même bloc, donc au plus un des deux est un ${d} : au moins une des extrémités ${cn(ra)} ou ${cn(ca)} est un ${d}. ${cn(x)} voit les deux : ce n'est pas un ${d}.` });
+    }
+  }
+};
+T['empty-rectangle'] = s => {
+  for (let d = 1; d <= 9; d++) {
+    const lk = links(s, d);
+    for (let b = 0; b < 9; b++) {
+      const cs = cellsWith(s, UNITS[18 + b], d); if (cs.length < 2) continue;
+      const r0 = (b / 3 | 0) * 3, c0 = (b % 3) * 3;
+      for (let r = r0; r < r0 + 3; r++) for (let c = c0; c < c0 + 3; c++) {
+        if (!cs.every(i => R[i] === r || C[i] === c)) continue;
+        if (!cs.some(i => R[i] === r && C[i] !== c) || !cs.some(i => C[i] === c && R[i] !== r)) continue;
+        for (const [p, q, u] of lk) {
+          if (u >= 18) continue;
+          for (const [a, o] of [[p, q], [q, p]]) {
+            let x;
+            if (u >= 9) { if (C[a] >= c0 && C[a] < c0 + 3) continue; if (R[a] !== r || (R[o] >= r0 && R[o] < r0 + 3)) continue; x = R[o] * 9 + c; }
+            else { if (R[a] >= r0 && R[a] < r0 + 3) continue; if (C[a] !== c || (C[o] >= c0 && C[o] < c0 + 3)) continue; x = r * 9 + C[o]; }
+            if (s.v[x] || !has(s.c[x], d) || B[x] === b) continue;
+            return step('empty-rectangle', { d, cells: [...cs, a, o], units: [18 + b, u], elim: [[x, d]], marks: [...cs.map(i => [i, d, 'b']), [a, d, 'a'], [o, d, 'a']],
+              txt: `Empty Rectangle dans le bloc ${b + 1} : tous ses ${d} sont sur la ligne ${r + 1} ou la colonne ${c + 1} (en forme de croix). Le strong link ${cn(a)}–${cn(o)} (seuls ${d} de ${un(u)}) dit : si ${cn(x)} était un ${d}, ${cn(o)} ne le serait pas, donc ${cn(a)} le serait ; le bloc ${b + 1} n'aurait alors plus aucune place pour son ${d}. Contradiction : ${cn(x)} perd son ${d}.` });
+          }
+        }
+      }
+    }
+  }
+};
+const bivalues = s => { const a = []; for (let i = 0; i < 81; i++) if (!s.v[i] && pc(s.c[i]) === 2) a.push(i); return a; };
+const seeAll = (s, d, ref, excl) => { const el = []; for (let i = 0; i < 81; i++) if (!excl.includes(i) && !s.v[i] && has(s.c[i], d) && ref.every(r => sees(i, r))) el.push([i, d]); return el; };
+T['xy-wing'] = s => {
+  const bv = bivalues(s);
+  for (const P of bv) { const [x, y] = digs(s.c[P]);
+    for (const A of bv) { if (!sees(A, P) || s.c[A] === s.c[P] || !(s.c[A] & bit(x)) ) continue; const z = digs(s.c[A] & ~bit(x))[0]; if (z === y) continue;
+      for (const Bc of bv) { if (Bc === A || !sees(Bc, P) || s.c[Bc] !== (bit(y) | bit(z))) continue;
+        const el = seeAll(s, z, [A, Bc], [P, A, Bc]); if (!el.length) continue;
+        return step('xy-wing', { d: z, cells: [P, A, Bc], elim: el, marks: [[P, x, 'b'], [P, y, 'b'], [A, x, 'b'], [Bc, y, 'b'], [A, z, 'a'], [Bc, z, 'a']],
+          txt: `Y-Wing : le pivot (hinge) ${cn(P)} vaut ${x} ou ${y}. S'il vaut ${x}, la pince (wing) ${cn(A)} {${x},${z}} devient ${z} ; s'il vaut ${y}, la pince ${cn(Bc)} {${y},${z}} devient ${z}. Dans tous les cas une des deux pinces est un ${z} : toute case qui voit les deux pinces perd son ${z}.` });
+      } } }
+};
+T['xyz-wing'] = s => {
+  const bv = bivalues(s);
+  for (let P = 0; P < 81; P++) { if (s.v[P] || pc(s.c[P]) !== 3) continue;
+    const wings = bv.filter(i => sees(i, P) && (s.c[i] & ~s.c[P]) === 0);
+    for (const [A, Bc] of combos(wings, 2)) {
+      if ((s.c[A] | s.c[Bc]) !== s.c[P] || pc(s.c[A] & s.c[Bc]) !== 1) continue;
+      const z = digs(s.c[A] & s.c[Bc])[0], el = seeAll(s, z, [P, A, Bc], [P, A, Bc]); if (!el.length) continue;
+      return step('xyz-wing', { d: z, cells: [P, A, Bc], elim: el, marks: [P, A, Bc].map(i => [i, z, 'a']),
+        txt: `XYZ-Wing : le pivot (hinge) ${cn(P)} {${digs(s.c[P]).join(',')}} et ses pinces ${cn(A)} {${digs(s.c[A]).join(',')}} et ${cn(Bc)} {${digs(s.c[Bc]).join(',')}}. Quelle que soit la valeur du pivot, l'une des trois cases est un ${z}. Une case qui voit les trois perd donc son ${z}.` });
+    } }
+};
+T['w-wing'] = s => {
+  const bv = bivalues(s);
+  for (const [A, Bw] of combos(bv, 2)) {
+    if (s.c[A] !== s.c[Bw] || sees(A, Bw)) continue;
+    for (const [x, y] of [digs(s.c[A]), digs(s.c[A]).reverse()]) for (const [e1, e2, u] of links(s, x)) {
+      if ([A, Bw].includes(e1) || [A, Bw].includes(e2)) continue;
+      const ok = (sees(e1, A) && sees(e2, Bw)) || (sees(e1, Bw) && sees(e2, A)); if (!ok) continue;
+      const el = seeAll(s, y, [A, Bw], [A, Bw]); if (!el.length) continue;
+      return step('w-wing', { d: y, cells: [A, Bw, e1, e2], units: [u], elim: el, marks: [[A, x, 'b'], [Bw, x, 'b'], [e1, x, 'b'], [e2, x, 'b'], [A, y, 'a'], [Bw, y, 'a']],
+        txt: `W-Wing : ${cn(A)} et ${cn(Bw)} sont deux cases {${x},${y}} identiques. ${un(u)} n'a que deux ${x} (${cn(e1)}, ${cn(e2)}), chacun voyant une des deux cases. Si les deux cases valaient ${x}, ${un(u)} n'aurait plus de ${x} : impossible. Donc au moins une vaut ${y}, et toute case qui voit les deux perd son ${y}.` });
+    }
+  }
+};
+T['simple-coloring'] = s => {
+  for (let d = 1; d <= 9; d++) {
+    const adj = new Map(); for (const [a, b] of links(s, d)) { (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); }
+    const seen = new Map();
+    for (const start of adj.keys()) {
+      if (seen.has(start)) continue;
+      const comp = [start]; seen.set(start, 0);
+      for (let k = 0; k < comp.length; k++) for (const n of adj.get(comp[k])) if (!seen.has(n)) { seen.set(n, 1 - seen.get(comp[k])); comp.push(n); }
+      if (comp.length < 4) continue;
+      const col = [comp.filter(i => seen.get(i) === 0), comp.filter(i => seen.get(i) === 1)];
+      const marks = comp.map(i => [i, d, seen.get(i) ? 'b' : 'a']);
+      for (const k of [0, 1]) for (const [a, b] of combos(col[k], 2)) if (sees(a, b))
+        return step('simple-coloring', { d, cells: comp, elim: col[k].map(i => [i, d]), marks,
+          txt: `Simple Colouring du ${d} : on suit les strong links (unités avec seulement deux ${d}) en alternant deux couleurs ; une des couleurs est entièrement vraie. Ici ${cn(a)} et ${cn(b)} ont la même couleur et se voient : elles ne peuvent pas être toutes deux des ${d}. Cette couleur est donc fausse, on retire le ${d} de toutes ses cases.` });
+      const el = []; for (let i = 0; i < 81; i++) if (!s.v[i] && has(s.c[i], d) && !seen.has(i) && col[0].some(j => sees(i, j)) && col[1].some(j => sees(i, j))) el.push([i, d]);
+      if (el.length) return step('simple-coloring', { d, cells: comp, elim: el, marks,
+        txt: `Simple Colouring du ${d} : on suit les strong links (unités avec seulement deux ${d}) en alternant deux couleurs ; l'une des deux couleurs contient tous les vrais ${d}. ${cl(el.map(e => e[0]))} ${el.length > 1 ? 'voient' : 'voit'} une case de chaque couleur : quelle que soit la bonne couleur, un ${d} ${el.length > 1 ? 'les' : 'la'} bloque.` });
+    }
+  }
+};
+T['unique-rectangle'] = s => {
+  for (const [r1, r2] of combos([0, 1, 2, 3, 4, 5, 6, 7, 8], 2)) for (const [c1, c2] of combos([0, 1, 2, 3, 4, 5, 6, 7, 8], 2)) {
+    const q = [r1 * 9 + c1, r1 * 9 + c2, r2 * 9 + c1, r2 * 9 + c2];
+    if (q.some(i => s.v[i]) || new Set(q.map(i => B[i])).size !== 2) continue;
+    const bv = q.filter(i => pc(s.c[i]) === 2); if (bv.length !== 3) continue;
+    const m = s.c[bv[0]]; if (!bv.every(i => s.c[i] === m)) continue;
+    const f = q.find(i => !bv.includes(i)); if ((s.c[f] & m) !== m) continue;
+    const [a, b] = digs(m);
+    return step('unique-rectangle', { cells: q, elim: [[f, a], [f, b]], marks: [...bv.flatMap(i => [[i, a, 'b'], [i, b, 'b']])],
+      txt: `Unique Rectangle : ${cl(bv)} contiennent exactement {${a},${b}}, sur deux lignes, deux colonnes et deux blocs. Si ${cn(f)} valait aussi ${a} ou ${b}, on pourrait échanger les ${a} et les ${b} des quatre coins : la grille aurait deux solutions. Comme une vraie grille n'en a qu'une, ${cn(f)} n'est ni ${a} ni ${b}.` });
+  }
+};
+T['bug'] = s => {
+  let tri = -1;
+  for (let i = 0; i < 81; i++) { if (s.v[i]) continue; const n = pc(s.c[i]); if (n === 2) continue; if (n === 3 && tri < 0) { tri = i; continue; } return; }
+  if (tri < 0) return;
+  for (const d of digs(s.c[tri])) if (UNIT_OF[tri].every(u => cellsWith(s, UNITS[u], d).length === 3))
+    return step('bug', { d, cells: [tri], units: UNIT_OF[tri].slice(), place: [[tri, d]], marks: [[tri, d, 'k']],
+      txt: `BUG+1 : toutes les cases vides ont exactement deux candidats, sauf ${cn(tri)} qui en a trois. Une grille « toute en paires » aurait deux solutions : ${cn(tri)} doit donc prendre le candidat qui apparaît trois fois dans sa ligne, sa colonne et son bloc, le ${d}.` });
+};
+T['finned-x-wing'] = s => {
+  for (let d = 1; d <= 9; d++) for (const o of [0, 1]) {
+    const lines = [];
+    for (let L = 0; L < 9; L++) { const p = []; for (let x = 0; x < 9; x++) { const i = lineCell(o, L, x); if (!s.v[i] && has(s.c[i], d)) p.push(x); } if (p.length >= 2 && p.length <= 4) lines.push([L, p]); }
+    for (const [[L1, p1], [L2, p2]] of combos(lines, 2)) {
+      const uni = [...new Set([...p1, ...p2])].sort((a, b) => a - b);
+      for (const cov of combos(uni, 2)) {
+        if (!p1.some(x => cov.includes(x)) || !p2.some(x => cov.includes(x))) continue;
+        const fins = [...p1.filter(x => !cov.includes(x)).map(x => lineCell(o, L1, x)), ...p2.filter(x => !cov.includes(x)).map(x => lineCell(o, L2, x))];
+        if (!fins.length || !fins.every(i => B[i] === B[fins[0]])) continue;
+        const el = [];
+        for (const x of cov) for (let L = 0; L < 9; L++) { if (L === L1 || L === L2) continue; const i = lineCell(o, L, x); if (!s.v[i] && has(s.c[i], d) && B[i] === B[fins[0]]) el.push([i, d]); }
+        if (!el.length) continue;
+        const body = [...p1.filter(x => cov.includes(x)).map(x => lineCell(o, L1, x)), ...p2.filter(x => cov.includes(x)).map(x => lineCell(o, L2, x))];
+        return step('finned-x-wing', { d, cells: [...body, ...fins], units: [o ? 9 + L1 : L1, o ? 9 + L2 : L2], elim: el, marks: [...body.map(i => [i, d, 'k']), ...fins.map(i => [i, d, 'a'])],
+          txt: `Finned X-Wing sur le ${d} : ${lineName(o, L1)} et ${lineName(o, L2)} formeraient un X-Wing sur les ${o ? 'lignes' : 'colonnes'} ${cov[0] + 1} et ${cov[1] + 1}, sans le fin (aileron) ${cl(fins)}. Soit le fin est faux et l'X-Wing élimine, soit il est vrai et élimine tout son bloc. ${cl(el.map(e => e[0]))} est touché dans les deux cas : on retire le ${d}.` });
+      }
+    }
+  }
+};
+T['x-chain'] = s => {
+  for (let d = 1; d <= 9; d++) {
+    const strong = new Map(); for (const [a, b] of links(s, d)) { (strong.get(a) || strong.set(a, new Set()).get(a)).add(b); (strong.get(b) || strong.set(b, new Set()).get(b)).add(a); }
+    const all = []; for (let i = 0; i < 81; i++) if (!s.v[i] && has(s.c[i], d)) all.push(i);
+    for (let maxS = 2; maxS <= 6; maxS++) {
+      let found = null;
+      const dfs = (path, nS) => {
+        const e = path[path.length - 1];
+        if (nS === maxS) { const el = seeAll(s, d, [path[0], e], path); if (el.length) found = { path, el }; return; }
+        for (const w of all) { if (path.includes(w) || !sees(w, e)) continue;
+          for (const t of strong.get(w) || []) { if (path.includes(t) || t === w) continue; dfs([...path, w, t], nS + 1); if (found) return; } }
+      };
+      for (const a of strong.keys()) { for (const b of strong.get(a)) { dfs([a, b], 1); if (found) break; } if (found) break; }
+      if (found) { const { path, el } = found;
+        return step('x-chain', { d, cells: path, elim: el, marks: path.map((i, k) => [i, d, k % 2 ? 'b' : 'a']),
+          txt: `X-Cycle (X-Chain) sur le ${d} : ${path.map(cn).join(' → ')}. Les maillons alternent strong link (« si ce n'est pas l'un, c'est l'autre ») et weak link (« les deux ne peuvent pas être vrais »). Résultat : au moins une des deux extrémités ${cn(path[0])} ou ${cn(path[path.length - 1])} est un ${d}, et toute case qui voit les deux perd son ${d}.` }); }
+    }
+  }
+};
+T['xy-chain'] = s => {
+  const bv = bivalues(s);
+  for (let maxL = 4; maxL <= 8; maxL++) {
+    let found = null;
+    const dfs = (path, out, z) => {
+      const cur = path[path.length - 1];
+      if (out === z && path.length >= 3) { if (path.length === maxL) { const el = seeAll(s, z, [path[0], cur], path); if (el.length) found = { path, el, z }; } return; }
+      if (path.length >= maxL) return;
+      for (const n of bv) { if (path.includes(n) || !sees(n, cur) || !has(s.c[n], out)) continue; dfs([...path, n], digs(s.c[n] & ~bit(out))[0], z); if (found) return; }
+    };
+    for (const a of bv) { for (const z of digs(s.c[a])) { dfs([a], digs(s.c[a] & ~bit(z))[0], z); if (found) break; } if (found) break; }
+    if (found) { const { path, el, z } = found;
+      return step('xy-chain', { d: z, cells: path, elim: el, marks: [[path[0], z, 'a'], [path[path.length - 1], z, 'a'], ...path.flatMap(i => digs(s.c[i]).filter(d => !((i === path[0] || i === path[path.length - 1]) && d === z)).map(d => [i, d, 'b']))],
+        txt: `XY-Chain : ${path.map(i => `${cn(i)}{${digs(s.c[i]).join('')}}`).join(' → ')}. Si ${cn(path[0])} n'est pas un ${z}, chaque case à deux candidats force la suivante, jusqu'à ${cn(path[path.length - 1])} qui devient ${z}. Une des deux extrémités est donc un ${z} : toute case qui voit les deux perd son ${z}.` }); }
+  }
+};
+
+const ORDER = ['full-house', 'hidden-single', 'naked-single', 'pointing', 'claiming', 'naked-pair', 'hidden-pair', 'naked-triple', 'hidden-triple', 'x-wing',
+  'naked-quad', 'hidden-quad', 'skyscraper', 'two-string-kite', 'empty-rectangle', 'xy-wing', 'xyz-wing', 'w-wing', 'swordfish',
+  'simple-coloring', 'unique-rectangle', 'bug', 'finned-x-wing', 'jellyfish', 'x-chain', 'xy-chain'];
+
+function nextStep(s, upto = ORDER.length) { for (let k = 0; k < upto; k++) { const st = T[ORDER[k]](s); if (st) return st; } return null; }
+// Résout logiquement ; renvoie les étapes et la technique la plus dure (-1 = bloqué).
+function grade(p, stopAt) {
+  const s = fromString(p), steps = []; let hardest = 0;
+  while (s.v.includes(0)) {
+    const st = nextStep(s); if (!st) return { steps, hardest: -1, state: s };
+    const k = ORDER.indexOf(st.t); if (k > hardest) hardest = k;
+    if (stopAt && st.t === stopAt) return { steps, hardest, state: s, target: st };
+    steps.push(st); apply(s, st);
+  }
+  return { steps, hardest, state: s };
+}
+
+// ---------- backtracking & génération ----------
+function solve(v0, limit = 2, rng) {
+  const v = v0.slice(), rows = Array(9).fill(0), cols = Array(9).fill(0), boxes = Array(9).fill(0);
+  for (let i = 0; i < 81; i++) if (v[i]) { const b = bit(v[i]); if ((rows[R[i]] | cols[C[i]] | boxes[B[i]]) & b) return { count: 0 }; rows[R[i]] |= b; cols[C[i]] |= b; boxes[B[i]] |= b; }
+  let count = 0, sol = null;
+  const rec = () => {
+    let best = -1, bm = 0, bn = 10;
+    for (let i = 0; i < 81; i++) if (!v[i]) { const m = ALL & ~(rows[R[i]] | cols[C[i]] | boxes[B[i]]), n = pc(m); if (n < bn) { bn = n; best = i; bm = m; if (n <= 1) break; } }
+    if (best < 0) { count++; if (!sol) sol = v.slice(); return count >= limit; }
+    if (!bn) return false;
+    let ds = digs(bm); if (rng) for (let k = ds.length - 1; k > 0; k--) { const j = rng() * (k + 1) | 0; [ds[k], ds[j]] = [ds[j], ds[k]]; }
+    for (const d of ds) { const b = bit(d); v[best] = d; rows[R[best]] |= b; cols[C[best]] |= b; boxes[B[best]] |= b;
+      if (rec()) return true; v[best] = 0; rows[R[best]] &= ~b; cols[C[best]] &= ~b; boxes[B[best]] &= ~b; }
+    return false;
+  };
+  rec();
+  return { count, sol };
+}
+function generate(rng = Math.random) {
+  const full = solve(Array(81).fill(0), 1, rng).sol, p = full.slice();
+  const idx = []; for (let i = 0; i <= 40; i++) idx.push(i);
+  for (let k = idx.length - 1; k > 0; k--) { const j = rng() * (k + 1) | 0; [idx[k], idx[j]] = [idx[j], idx[k]]; }
+  for (const i of idx) { const a = p[i], b = p[80 - i]; p[i] = p[80 - i] = 0; if (solve(p, 2).count !== 1) { p[i] = a; p[80 - i] = b; } }
+  return { p: p.join(''), sol: full.join('') };
+}
+
+return { R, C, B, UNITS, UNIT_OF, PEERS, ALL, bit, has, pc, digs, sees, cn, un, parse, initCands, fromString, clone, apply, T, ORDER, nextStep, grade, solve, generate };
+})();
+
+
+// Contenu pédagogique (français). ex: true = exercices générés pour cette technique.
+const GROUPS = [
+  ['Getting Started', ['regles', 'candidats']],
+  ['Basic', ['full-house', 'hidden-single', 'naked-single', 'naked-pair', 'hidden-pair', 'pointing', 'claiming', 'naked-triple', 'hidden-triple']],
+  ['Tough', ['x-wing', 'bug', 'unique-rectangle', 'xy-wing', 'w-wing', 'empty-rectangle', 'simple-coloring', 'naked-quad', 'hidden-quad', 'swordfish', 'xyz-wing']],
+  ['Diabolical', ['skyscraper', 'two-string-kite', 'x-chain', 'xy-chain', 'jellyfish']],
+  ['Extreme', ['finned-x-wing', 'aic', 'als-xz', 'forcing-chains', 'nishio']],
+];
+const L = {
+regles: { n: 'Getting Started', fr: 'Règles et vocabulaire', sum: 'Ce que tout le monde doit savoir avant la première technique.', body: `
+<p>Une grille de 9×9 est découpée en 9 <b>lignes</b>, 9 <b>colonnes</b> et 9 <b>blocs</b> de 3×3. Le but : placer les chiffres 1 à 9 une seule fois dans chacune de ces 27 <b>unités</b>.</p>
+<p>Dans l'app, une case se note <b>L4C7</b> = ligne 4, colonne 7. Les blocs sont numérotés de 1 à 9, de gauche à droite puis de haut en bas.</p>
+<p>Deux cases qui partagent une ligne, une colonne ou un bloc <b>se voient</b> : elles ne peuvent pas contenir le même chiffre. Chaque case voit exactement 20 autres cases.</p>
+<p>Une vraie grille a <b>une seule solution</b>, et on peut toujours l'atteindre par déduction : deviner n'est jamais nécessaire, même si certaines grilles extrêmes demandent des raisonnements très longs.</p>
+<p>Toute technique fait l'une de deux choses : <b>placer</b> un chiffre, ou <b>éliminer</b> un candidat. Rien d'autre.</p>`,
+  tips: ['Clique une case puis tape un chiffre. Touche N (ou le bouton « Notes ») pour écrire des candidats.', 'Les flèches du clavier déplacent la sélection, Retour arrière efface, Ctrl+Z annule.'] },
+candidats: { n: 'Candidates (pencil marks)', fr: 'Noter les candidats : obligatoire ?', sum: 'La réponse courte : pas au début, oui dès le niveau 2.', body: `
+<p>Les <b>candidats</b> (ou « notes », « pencil marks ») sont les petits chiffres qu'on écrit dans une case pour retenir ce qui y est encore possible.</p>
+<p><b>Basic, début (Singles) : pas besoin.</b> Le Hidden Single se trouve en balayant les lignes et colonnes du regard, sans rien écrire. C'est même un bon entraînement de ne pas noter.</p>
+<p><b>Basic, suite (Pointing Pairs, Naked/Hidden Pairs) : fortement conseillé.</b> On peut encore s'en sortir de tête, mais les éliminations deviennent difficiles à retenir.</p>
+<p><b>Tough et au-delà : indispensable en pratique.</b> X-Wing, Y-Wing, Simple Colouring, chaînes… toutes ces techniques consistent à repérer des motifs <i>dans les candidats</i>. Sans notes complètes et exactes, ces motifs sont invisibles.</p>
+<p>Deux styles existent : les notes « Snyder » (on ne note un chiffre que s'il n'a que 2 places dans un bloc, pratique au début) et les notes <b>complètes</b> (tous les candidats de toutes les cases). Les techniques avancées supposent des notes complètes.</p>
+<p>Le danger : une note fausse (un candidat effacé à tort) rend toute la suite fausse. Dans l'app, le bouton « Candidats auto » remplit les notes sans erreur pour que tu te concentres sur la technique ; plus tard, entraîne-toi à les écrire toi-même.</p>`,
+  tips: ['Dans les exercices, les candidats sont déjà remplis : tu cherches seulement le motif.', 'En partie libre, commence sans notes, puis active « Candidats auto » quand tu bloques.'] },
+'full-house': { n: 'Full House', fr: 'Dernière case libre · famille Singles', ex: true, sum: 'Une unité n\'a plus qu\'une case vide : il n\'y manque qu\'un chiffre.', body: `
+<p>Si une ligne, une colonne ou un bloc contient déjà 8 chiffres, la case vide restante reçoit forcément le chiffre manquant.</p>
+<p>C'est la technique la plus simple qui existe, mais on la rate souvent en fin de partie parce qu'on regarde ailleurs.</p>`,
+  tips: ['Compte les cases vides : une unité à 1 case vide se termine immédiatement.', 'En fin de grille, passe en revue chaque bloc presque plein.'] },
+'hidden-single': { n: 'Hidden Singles', fr: 'Singleton caché', ex: true, sum: 'Un chiffre n\'a plus qu\'une place possible dans une unité.', body: `
+<p>Choisis un chiffre et un bloc. Regarde où ce chiffre est déjà placé dans les lignes et colonnes qui traversent le bloc : chaque occurrence « barre » une ligne ou une colonne entière du bloc. S'il ne reste qu'une case non barrée, le chiffre y va.</p>
+<p>Ce balayage croisé (cross-hatching, ou scanning) est la base de tout. La même idée marche dans une ligne ou une colonne.</p>
+<p>On l'appelle « caché » parce que la case peut avoir plusieurs candidats : c'est le chiffre qui n'a qu'une place, pas la case qui n'a qu'un chiffre.</p>`,
+  tips: ['Commence par les chiffres les plus présents dans la grille : ils barrent le plus de cases.', 'Balaye bloc par bloc, chiffre par chiffre, méthodiquement.'] },
+'naked-single': { n: 'Naked Singles', fr: 'Singleton nu', ex: true, sum: 'Une case n\'a plus qu\'un seul candidat.', body: `
+<p>Prends une case et liste les chiffres présents dans sa ligne, sa colonne et son bloc. S'il en manque un seul, c'est la réponse.</p>
+<p>C'est l'inverse du Hidden Single : ici on part d'une <b>case</b>, là-bas d'un <b>chiffre</b>. Sans notes, c'est plus dur à voir ; avec des candidats complets, ça saute aux yeux.</p>`,
+  tips: ['Cherche les cases à l\'intersection d\'une ligne et d\'une colonne très remplies.', 'Avec les notes : repère les cases qui ne contiennent qu\'un petit chiffre.'] },
+pointing: { n: 'Pointing Pairs', fr: 'Paires / triplets pointants', ex: true, sum: 'Dans un bloc, un chiffre est confiné à une ligne : il « pointe » hors du bloc.', body: `
+<p>Si, dans un bloc, toutes les places possibles d'un chiffre sont alignées sur une même ligne (ou colonne), alors ce chiffre sera sur cette ligne <i>à l'intérieur du bloc</i>.</p>
+<p>Conséquence : sur le reste de cette ligne, hors du bloc, ce chiffre est impossible. On l'élimine.</p>
+<p>Ça ne place rien directement, mais ça débloque très souvent un singleton juste après.</p>`,
+  tips: ['Pour chaque bloc et chaque chiffre, demande-toi : ses candidats sont-ils tous sur une ligne ?', 'Le motif fait 2 ou 3 cases alignées dans un bloc.'] },
+claiming: { n: 'Box/Line Reduction', fr: 'Réduction ligne/bloc', ex: true, sum: 'Sur une ligne, un chiffre est confiné à un bloc : il est éliminé du reste du bloc.', body: `
+<p>C'est le miroir des Pointing Pairs. Si, sur une ligne (ou colonne), un chiffre n'est possible que dans les cases d'un seul bloc, alors c'est cette ligne qui « prend » le chiffre du bloc.</p>
+<p>Conséquence : dans les autres cases du bloc (hors de cette ligne), ce chiffre est impossible.</p>`,
+  tips: ['Regarde une ligne : où est le 7 possible ? Si tous ses candidats tombent dans le même bloc, c\'est gagné.', 'Pointing Pairs = du bloc vers la ligne ; Box/Line Reduction = de la ligne vers le bloc.'] },
+'naked-pair': { n: 'Naked Pairs', fr: 'Paire nue', ex: true, sum: 'Deux cases d\'une unité ont les deux mêmes candidats.', body: `
+<p>Si deux cases d'une même unité contiennent exactement les deux mêmes candidats, par exemple {3,8}, alors l'une sera 3 et l'autre 8. On ne sait pas laquelle, mais ces deux chiffres sont « réservés ».</p>
+<p>Conséquence : 3 et 8 disparaissent de toutes les autres cases de l'unité.</p>`,
+  tips: ['Repère les cases à 2 candidats, puis cherche leur jumelle dans la même ligne, colonne ou bloc.', 'Si la paire est à la fois dans une ligne et un bloc, elle élimine dans les deux.'] },
+'hidden-pair': { n: 'Hidden Pairs', fr: 'Paire cachée', ex: true, sum: 'Deux chiffres n\'ont que les deux mêmes places dans une unité.', body: `
+<p>Si, dans une unité, les chiffres 4 et 6 n'apparaissent que dans les deux mêmes cases, ces deux cases doivent contenir 4 et 6. Leurs autres candidats sont donc faux.</p>
+<p>« Cachée » parce que la paire est noyée au milieu d'autres candidats. On la trouve en comptant les places de chaque chiffre, pas en regardant les cases.</p>`,
+  tips: ['Pour une unité, compte combien de places a chaque chiffre. Deux chiffres à 2 places dans les mêmes cases = paire cachée.'] },
+'naked-triple': { n: 'Naked Triples', fr: 'Triplet nu', ex: true, sum: 'Trois cases d\'une unité n\'utilisent que trois candidats à elles toutes.', body: `
+<p>Même idée que la paire, avec trois cases. Attention : chaque case n'a pas besoin des trois chiffres. {1,5}, {5,9}, {1,9} forment un triplet nu valide, car ensemble elles n'utilisent que 1, 5 et 9.</p>
+<p>Ces trois chiffres sont réservés aux trois cases et disparaissent du reste de l'unité.</p>`,
+  tips: ['Cherche les cases à 2 ou 3 candidats dans une unité et vérifie si trois d\'entre elles n\'utilisent que 3 chiffres.'] },
+'hidden-triple': { n: 'Hidden Triples', fr: 'Triplet caché', ex: true, sum: 'Trois chiffres n\'ont que trois places dans une unité.', body: `
+<p>Si trois chiffres d'une unité n'apparaissent, à eux tous, que dans trois cases, ces trois cases leur appartiennent. Tous les autres candidats de ces cases s'effacent.</p>
+<p>C'est l'une des techniques les plus difficiles à voir à l'œil nu : le comptage chiffre par chiffre est la seule méthode fiable.</p>`,
+  tips: ['Liste, pour l\'unité, les chiffres qui n\'ont que 2 ou 3 places. Cherche trois d\'entre eux qui partagent les mêmes 3 cases.'] },
+'naked-quad': { n: 'Naked Quads', fr: 'Quadruplet nu', ex: true, sum: 'Quatre cases, quatre candidats à elles toutes.', body: `
+<p>L'extension naturelle des paires et triplets. Rare en pratique. Astuce : dans une unité de 9 cases, un quadruplet nu va toujours de pair avec un sous-ensemble caché complémentaire dans les cases restantes ; parfois l'un des deux est plus facile à voir que l'autre.</p>`,
+  tips: ['Quand une unité a beaucoup de cases vides, cherche le motif complémentaire (caché) parmi les autres cases.'] },
+'hidden-quad': { n: 'Hidden Quads', fr: 'Quadruplet caché', ex: true, sum: 'Quatre chiffres confinés à quatre cases.', body: `
+<p>Quatre chiffres qui n'ont, à eux tous, que quatre places dans une unité. Très rare et très difficile à voir : beaucoup de joueurs experts ne le cherchent jamais directement et trouvent plutôt le sous-ensemble nu complémentaire.</p>`,
+  tips: ['Si tu ne le vois pas, cherche un triplet ou une paire nue dans les cases restantes de l\'unité.'] },
+'x-wing': { n: 'X-Wing', fr: 'X-Wing', ex: true, sum: 'Deux lignes où un chiffre n\'a que deux places, dans les deux mêmes colonnes.', body: `
+<p>On se concentre sur <b>un seul chiffre</b>. Si sur deux lignes ce chiffre n'a que deux places, et que ces places tombent dans les mêmes deux colonnes, elles forment un rectangle.</p>
+<p>Les deux lignes devront placer leur chiffre aux coins du rectangle, en diagonale (un « X »). Quelle que soit la diagonale, les deux colonnes ont déjà leur chiffre : on l'élimine partout ailleurs dans ces deux colonnes.</p>
+<p>Ça marche aussi en échangeant lignes et colonnes.</p>`,
+  tips: ['Choisis un chiffre et ne regarde que lui (le bouton du pavé met ce chiffre en surbrillance).', 'Cherche les lignes où il n\'a que 2 places, puis compare leurs colonnes.'] },
+skyscraper: { n: 'Skyscraper', fr: 'Gratte-ciel · famille X-Cycles sur SudokuWiki', ex: true, sum: 'Un X-Wing « raté » d\'une case, qui élimine quand même.', body: `
+<p>Deux lignes où un chiffre n'a que deux places. Un côté est aligné dans la même colonne (la <b>base</b>), l'autre non (les deux <b>sommets</b>, décalés).</p>
+<p>Dans la base, un seul des deux peut être vrai. Si c'est celui de la ligne A, alors le sommet de la ligne B est vrai, et inversement. Donc au moins un sommet est vrai.</p>
+<p>Toute case qui voit les deux sommets ne peut pas contenir le chiffre.</p>`,
+  tips: ['Cherche deux « tours » de même hauteur (lien fort) alignées par le bas, au sommet décalé.'] },
+'two-string-kite': { n: '2-String Kite', fr: 'Cerf-volant · famille X-Cycles sur SudokuWiki', ex: true, sum: 'Un strong link en ligne + un en colonne, reliés par un bloc.', body: `
+<p>Un chiffre n'a que deux places sur une ligne, et que deux places sur une colonne. Une extrémité de chaque « ficelle » se trouve dans le même bloc.</p>
+<p>Ces deux extrémités se voient (même bloc) : au plus une est vraie. Donc au moins une des deux <b>autres</b> extrémités est vraie.</p>
+<p>La case à l'intersection de la ligne de l'une et de la colonne de l'autre voit les deux : elle perd le chiffre.</p>`,
+  tips: ['Un chiffre, une ligne à 2 places, une colonne à 2 places, un bloc qui les relie.'] },
+'empty-rectangle': { n: 'Empty Rectangles', fr: 'Rectangle vide · remplacé par « Rectangle Elimination » sur SudokuWiki', ex: true, sum: 'Un bloc dont le chiffre forme une croix, combiné à un strong link.', body: `
+<p>Dans un bloc, toutes les places d'un chiffre sont sur une ligne <i>ou</i> une colonne du bloc : elles dessinent une croix ou un L, et un « rectangle » du bloc reste vide.</p>
+<p>Le bloc agit alors comme un aiguillage : si son chiffre n'est pas sur la ligne, il est sur la colonne, et inversement.</p>
+<p>Combiné avec un strong link (une ligne ou colonne à deux places) qui touche la croix, on obtient une case qui ne peut pas contenir le chiffre sans vider le bloc.</p>`,
+  tips: ['Repère les blocs où un chiffre a 3 à 5 places en forme de croix, puis cherche un strong link qui part de la ligne ou de la colonne de la croix.'] },
+'xy-wing': { n: 'Y-Wing', fr: 'aussi appelé XY-Wing', ex: true, sum: 'Trois cases à deux candidats : un pivot et deux pinces.', body: `
+<p>Le <b>pivot</b> (hinge) a {X,Y}. Il voit deux <b>pinces</b> (wings) : l'une {X,Z}, l'autre {Y,Z}.</p>
+<p>Si le pivot vaut X, la première pince devient Z. S'il vaut Y, la seconde devient Z. Dans tous les cas, une pince est Z.</p>
+<p>Une case qui voit les deux pinces ne peut donc pas être Z. C'est la première technique « à plusieurs chiffres » : on raisonne sur des cases, pas sur un seul chiffre.</p>`,
+  tips: ['Ne regarde que les cases à 2 candidats. Cherche-en une qui en voit deux autres avec les bons chiffres.'] },
+'xyz-wing': { n: 'XYZ-Wing', fr: 'XYZ-Wing', ex: true, sum: 'Un Y-Wing dont le pivot (hinge) contient aussi Z.', body: `
+<p>Le pivot a {X,Y,Z} et voit deux pinces {X,Z} et {Y,Z}. Quel que soit le pivot, l'une des trois cases vaut Z (le pivot lui-même s'il vaut Z).</p>
+<p>Seules les cases qui voient <b>les trois</b> perdent Z : en pratique, elles sont dans le bloc du pivot et alignées avec une pince.</p>`,
+  tips: ['Cherche une case à 3 candidats entourée de deux cases à 2 candidats qui sont « dedans ».'] },
+'w-wing': { n: 'W-Wing', fr: 'W-Wing', ex: true, sum: 'Deux cases {X,Y} identiques reliées par un strong link sur X.', body: `
+<p>Deux cases éloignées ont exactement les mêmes candidats {X,Y}. Ailleurs, une unité n'a que deux places pour X, chacune voyant l'une des deux cases.</p>
+<p>Si les deux cases valaient X, ces deux places seraient bloquées et l'unité n'aurait plus de X : impossible. Donc au moins une des deux cases vaut Y.</p>
+<p>Toute case qui voit les deux perd Y.</p>`,
+  tips: ['Repère les paires identiques qui ne se voient pas, puis cherche un strong link qui fait le pont.'] },
+swordfish: { n: 'Swordfish', fr: 'Swordfish', ex: true, sum: 'Un X-Wing sur trois lignes et trois colonnes.', body: `
+<p>Trois lignes où un chiffre n'a que 2 ou 3 places, et toutes ces places tiennent dans trois colonnes. Les trois lignes rempliront ces trois colonnes : partout ailleurs dans ces colonnes, le chiffre disparaît.</p>
+<p>Les cases du motif ne forment pas forcément un 3×3 complet : il peut y avoir des « trous », c'est ce qui le rend difficile à voir.</p>`,
+  tips: ['Pour un chiffre, liste les lignes à 2-3 places et les colonnes qu\'elles utilisent ; cherche trois lignes qui n\'utilisent que trois colonnes.'] },
+'simple-coloring': { n: 'Simple Colouring', fr: 'Coloriage simple', ex: true, sum: 'On colorie un réseau de strong links en deux couleurs.', body: `
+<p>Pour un chiffre, relie toutes les paires de cases qui forment un strong link (seulement deux places dans une unité). Colorie ce réseau en alternant deux couleurs : d'un strong link à l'autre, la couleur change.</p>
+<p>Une des deux couleurs est entièrement vraie, l'autre entièrement fausse. Deux règles :</p>
+<ul><li><b>Piège</b> : une case hors réseau qui voit une case de chaque couleur perd le chiffre.</li>
+<li><b>Contradiction</b> : si deux cases de la même couleur se voient, cette couleur est fausse en entier.</li></ul>`,
+  tips: ['Dans l\'app, les deux couleurs (colours) du réseau s\'affichent en orange et en violet quand tu demandes un indice.'] },
+'unique-rectangle': { n: 'Unique Rectangles', fr: 'Rectangle unique, type 1', ex: true, sum: 'On utilise le fait que la grille n\'a qu\'une solution.', body: `
+<p>Quatre cases en rectangle, sur deux lignes, deux colonnes et exactement deux blocs. Si elles contenaient toutes seulement {A,B}, on pourrait échanger A et B aux quatre coins : deux solutions. Une vraie grille ne le permet pas.</p>
+<p>Type 1 : trois coins sont exactement {A,B} et le quatrième a des candidats en plus. Ce quatrième coin ne peut pas être A ni B : on les élimine.</p>
+<p>Cette technique suppose que la grille est bien construite (solution unique). C'est le cas de toutes les grilles de l'app.</p>`,
+  tips: ['Cherche trois cases {A,B} identiques en L ; le 4e coin perd A et B.'] },
+bug: { n: 'BUG+1', fr: 'Bivalue Universal Grave', ex: true, sum: 'Toutes les cases ont deux candidats sauf une.', body: `
+<p>Une grille où toutes les cases vides ont exactement deux candidats (et chaque candidat apparaît deux fois par unité) aurait plusieurs solutions : c'est le « BUG ».</p>
+<p>Si toutes les cases sont à deux candidats sauf <b>une</b> qui en a trois, cette case doit « casser » le BUG : elle prend le candidat qui apparaît trois fois dans sa ligne (et sa colonne, et son bloc).</p>`,
+  tips: ['En fin de partie difficile, si presque tout est en paires, cherche la seule case à 3 candidats.'] },
+'finned-x-wing': { n: 'Finned X-Wing', fr: 'X-Wing à aileron', ex: true, sum: 'Un X-Wing presque parfait, avec un candidat de trop dans un coin.', body: `
+<p>Deux lignes forment presque un X-Wing, mais l'une d'elles a un ou deux candidats en plus (l'<b>aileron</b>, le « fin »), tous dans le même bloc qu'un coin du motif.</p>
+<p>Deux cas : si l'aileron est faux, l'X-Wing fonctionne et élimine ; si l'aileron est vrai, il élimine dans son bloc. Les cases touchées dans les deux cas, c'est-à-dire dans les colonnes de l'X-Wing <i>et</i> dans le bloc de l'aileron, perdent le chiffre.</p>`,
+  tips: ['Cherche un X-Wing « presque » : une ligne a 3 places dont 2 alignées et 1 voisine dans le même bloc (le fin).'] },
+jellyfish: { n: 'Jellyfish', fr: 'Jellyfish', ex: true, sum: 'Le poisson à quatre lignes.', body: `
+<p>Quatre lignes, un chiffre, dont toutes les places tiennent dans quatre colonnes. Même logique que l'X-Wing (2) et le Swordfish (3). Extrêmement rare : si tu maîtrises le Swordfish, tu maîtrises le principe.</p>`,
+  tips: ['Ne le cherche qu\'en dernier recours : les chaînes sont souvent plus rapides à trouver.'] },
+'x-chain': { n: 'X-Cycles (X-Chain)', fr: 'Chaîne X', ex: true, sum: 'Une chaîne de strong links et weak links sur un seul chiffre.', body: `
+<p>Deux types de liens entre cases candidates d'un même chiffre :</p>
+<ul><li><b>Fort</b> (strong link) : seulement deux places dans une unité. Si l'une est fausse, l'autre est vraie.</li>
+<li><b>Faible</b> (weak link) : deux cases qui se voient. Si l'une est vraie, l'autre est fausse.</li></ul>
+<p>En alternant fort, faible, fort… et en commençant et finissant par un strong link, on prouve qu'au moins une des deux extrémités est vraie. Toute case qui voit les deux extrémités perd le chiffre.</p>
+<p>Skyscraper et 2-String Kite sont des X-Cycles à trois maillons ; Simple Colouring en est la version « réseau ». Sur SudokuWiki, les X-Cycles couvrent aussi les boucles fermées (continuous loops).</p>`,
+  tips: ['Pars d\'un strong link et suis-le en alternant ; arrête-toi chaque fois que tu termines sur un strong link et regarde ce que les deux bouts voient.'] },
+'xy-chain': { n: 'XY-Chain', fr: 'Chaîne XY', ex: true, sum: 'Une chaîne de cases à deux candidats, comme une rangée de dominos.', body: `
+<p>On enchaîne des cases à deux candidats qui se voient : {Z,A} → {A,B} → {B,C} → {C,Z}. Chaque case partage un chiffre avec la suivante.</p>
+<p>Si la première n'est pas Z, elle vaut A, donc la suivante vaut B, puis C, puis la dernière vaut Z. Donc au moins une des extrémités est Z.</p>
+<p>Le Y-Wing est une XY-Chain de trois cases. Ici, la chaîne peut être aussi longue que nécessaire.</p>`,
+  tips: ['Choisis une case à deux candidats et un chiffre Z, puis avance de domino en domino jusqu\'à retrouver Z.'] },
+aic: { n: 'Alternating Inference Chains', fr: 'Chaînes d\'inférence alternées (AIC)', sum: 'La forme générale de toutes les chaînes : strong links/faibles entre chiffres ET cases.', body: `
+<p>Une AIC mélange les deux mondes : des liens sur un chiffre entre cases (comme la chaîne X) et des liens entre chiffres dans une même case (une case à deux candidats est un strong link : si ce n'est pas 3, c'est 7).</p>
+<p>La règle reste la même : on alterne fort et faible, on commence et termine par un strong link, et toute candidate qui voit les deux extrémités est éliminée. Si les deux extrémités sont dans la même case, ce sont ses autres candidats qui tombent.</p>
+<p>Presque toutes les techniques avancées (Y-Wing, W-Wing, Empty Rectangles, Simple Colouring…) sont des cas particuliers d'AIC. Les maîtriser, c'est voir l'unité derrière tout le reste.</p>
+<p><i>Pas d'exercice dédié : l'onglet de la grille te propose des grilles « hors catégorie », que le solveur de l'app ne termine pas, pour t'y essayer.</i></p>`,
+  tips: ['Note la chaîne sur papier : (3)L1C2 = (3)L1C8 – (3)L5C8 = (7)L5C8 …', 'Pose ta question dans l\'onglet Questions avec la grille affichée : je peux t\'aider à construire une chaîne.'] },
+'als-xz': { n: 'Almost Locked Sets', fr: 'ALS-XZ', sum: 'Deux « presque » sous-ensembles reliés par un chiffre commun.', body: `
+<p>Un <b>ALS</b> (Almost Locked Set) est un groupe de N cases d'une unité qui contient N+1 candidats : il suffit d'enlever un chiffre pour en faire un sous-ensemble bloqué. Une case à deux candidats est le plus petit ALS.</p>
+<p>ALS-XZ : deux ALS A et B partagent un chiffre X « restreint » (tous les X de A voient tous les X de B, donc X ne peut être que dans l'un des deux). Si un autre chiffre Z est présent dans les deux, alors Z est forcément dans A ou dans B : toute case qui voit tous les Z des deux ALS perd Z.</p>
+<p>Le Y-Wing est un ALS-XZ où les ALS sont des cases seules.</p>`,
+  tips: ['Commence par les ALS de 1 et 2 cases : ce sont les plus faciles à repérer.'] },
+'forcing-chains': { n: 'Forcing Chains', fr: 'Digit, Cell et Unit Forcing Chains', sum: 'On teste chaque option d\'une case et on regarde ce qui est commun.', body: `
+<p>Prends une case à deux candidats, {4,9}. Suis les conséquences de « c'est 4 », puis de « c'est 9 ». Si les deux branches mènent au même résultat (même placement ou même élimination), ce résultat est certain.</p>
+<p>Variante : si une hypothèse mène à une contradiction (une unité sans place pour un chiffre, une case sans candidat), elle est fausse.</p>
+<p>C'est puissant mais long, et ça ressemble à de l'essai-erreur. Les experts préfèrent les AIC, plus élégantes, mais les chaînes forcées débloquent les grilles les plus dures.</p>`,
+  tips: ['Choisis une case à deux candidats qui « touche » beaucoup d\'autres cases à deux candidats.'] },
+nishio: { n: 'Nishio & Bowman\'s Bingo', fr: 'Hypothèse et contradiction', sum: 'Le dernier recours : supposer et chercher la contradiction.', body: `
+<p><b>Nishio</b> : on suppose qu'un candidat est vrai et on vérifie, avec ce seul chiffre, si les autres peuvent encore tous se placer. Sinon, il est faux.</p>
+<p><b>Bifurcation</b> (essai-erreur) : on suppose une valeur et on continue toute la grille. C'est toujours possible, mais la plupart des puristes considèrent que ce n'est plus de la logique.</p>
+<p>Bonne nouvelle : avec les techniques de cette app, la grande majorité des grilles publiées se résolvent sans jamais deviner.</p>`,
+  tips: ['Si tu dois deviner, choisis une case à deux candidats : une chance sur deux, et la contradiction arrive souvent vite.'] },
+};
+const FAQ = [
+  ['Les candidats sont-ils obligatoires ?', `Pas au début : les Singles se trouvent en balayant la grille du regard, sans rien écrire. Dès les Pairs et Pointing Pairs c'est fortement conseillé, et à partir du niveau Tough (X-Wing, Y-Wing, chaînes…) c'est indispensable en pratique, car ces techniques sont des motifs dans les candidats. Il faut alors des notes complètes et exactes : une seule note effacée à tort fausse toute la suite. Dans l'app, « Candidats auto » les remplit pour toi pendant que tu apprends.`],
+  ['Dans quel ordre apprendre ?', `Suis la barre de gauche de haut en bas : c'est l'ordre de difficulté de SudokuWiki (Basic, Tough, Diabolical, Extreme). Maîtrise vraiment les Singles (rapides, sans notes) avant les Pointing Pairs ; le niveau Basic débloque la plupart des grilles « difficiles » des journaux. Ensuite X-Wing et Y-Wing, puis les chaînes. Une technique est marquée « maîtrisée » quand tu as réussi 3 exercices.`],
+  ['Faut-il deviner parfois ?', `Non. Une grille bien construite a une solution unique et se résout par déduction. Les grilles extrêmes demandent des chaînes longues, mais jamais de pari. Deviner (la bifurcation) marche aussi, mais tu n'apprends rien et une erreur se paie cher.`],
+  ['C\'est quoi un strong link ?', `Un strong link (lien fort), ce sont deux candidats tels que si l'un est faux, l'autre est vrai. Exemple : une ligne où le 5 n'a que deux places. Un weak link (lien faible), c'est l'inverse : si l'un est vrai, l'autre est faux (deux cases qui se voient). Toutes les chaînes alternent ces deux types de liens.`],
+  ['Comment aller plus vite ?', `Fais tous les Singles faciles d'abord, avant même d'écrire des notes. Balaye chiffre par chiffre plutôt que case par case. Ne cherche une technique avancée que quand plus rien de simple ne marche : le bouton Indice te montre toujours la technique la plus simple disponible.`],
+];
+
+// Lexique : [terme SudokuWiki, français, définition, alias reconnus dans les leçons]
+const GLOSS = [
+ ['Cell', 'case', 'Une des 81 cases. Dans l\'app, L4C7 = ligne 4, colonne 7.', ['cell', 'case', 'cases']],
+ ['Row / Column / Box', 'ligne / colonne / bloc', 'Les 9 lignes, 9 colonnes et 9 blocs 3×3. Les blocs sont numérotés 1 à 9, de gauche à droite puis de haut en bas.', ['box', 'bloc', 'blocs']],
+ ['Unit (House)', 'unité', 'Une ligne, une colonne ou un bloc : 27 unités en tout. Chaque chiffre apparaît une fois par unité.', ['unit', 'house', 'unité', 'unités']],
+ ['Peer / « see »', 'voisine / se voient', 'Deux cases qui partagent une unité « se voient » : elles ne peuvent pas avoir le même chiffre. Chaque case voit 20 autres cases.', ['peer', 'peers', 'se voient']],
+ ['Clue (Given)', 'chiffre donné', 'Un chiffre imprimé au départ (en gras dans l\'app). Tes chiffres sont en bleu.', ['clue', 'given', 'givens']],
+ ['Candidate', 'candidat', 'Un chiffre encore possible dans une case vide. On les note en petit : ce sont les notes (pencil marks).', ['candidate', 'candidates', 'candidat', 'candidats', 'pencil marks', 'notes']],
+ ['Elimination', 'élimination', 'Retirer un candidat qu\'on a prouvé impossible. Les techniques placent un chiffre ou éliminent des candidats.', ['elimination', 'élimination', 'éliminations']],
+ ['Single', 'singleton', 'Une seule possibilité : une case avec un seul candidat (Naked Single) ou un chiffre avec une seule place dans une unité (Hidden Single).', ['single', 'singles', 'singleton', 'singletons']],
+ ['Naked / Hidden', 'nu / caché', 'Naked : le motif se voit dans les candidats des cases (les cases n\'ont que ces chiffres). Hidden : il faut compter les places des chiffres, le motif est noyé parmi d\'autres candidats.', ['naked', 'hidden', 'nu', 'nue', 'caché', 'cachée']],
+ ['Locked Candidates (Intersection)', 'candidats verrouillés', 'Quand les places d\'un chiffre sont à l\'intersection d\'un bloc et d\'une ligne : Pointing Pairs et Box/Line Reduction.', ['locked candidates', 'intersection']],
+ ['Subset (Pair / Triple / Quad)', 'sous-ensemble', 'N cases qui se partagent N chiffres dans une unité : ces chiffres leur sont réservés.', ['subset', 'pair', 'pairs', 'paire', 'paires', 'triple', 'triples', 'triplet', 'quad', 'quads']],
+ ['Bi-value cell', 'case bivaluée', 'Une case qui n\'a que 2 candidats, ex. {3,7}. Base des Y-Wing, W-Wing, XY-Chain.', ['bi-value', 'bivalue', 'deux candidats', '2 candidats']],
+ ['Bi-location / Conjugate pair', 'paire conjuguée', 'Un chiffre qui n\'a que 2 places dans une unité. C\'est le strong link le plus courant.', ['bi-location', 'conjugate pair', 'conjugate pairs', 'deux places', '2 places']],
+ ['Strong link', 'lien fort', 'Deux candidats dont au moins un est vrai : si A est faux, B est vrai. Ex. le 5 n\'a que deux places dans une ligne, ou une case n\'a que deux candidats.', ['strong link', 'strong links', 'lien fort', 'liens forts']],
+ ['Weak link', 'lien faible', 'Deux candidats qui ne peuvent pas être vrais ensemble : si A est vrai, B est faux. Ex. le même chiffre dans deux cases qui se voient.', ['weak link', 'weak links', 'lien faible', 'liens faibles']],
+ ['Chain', 'chaîne', 'Une suite de candidats reliés en alternant strong link et weak link. Elle prouve qu\'une de ses deux extrémités est vraie.', ['chain', 'chains', 'chaîne', 'chaînes']],
+ ['Cycle / Loop', 'boucle', 'Une chaîne qui revient à son point de départ (X-Cycles). Une boucle « parfaite » permet des éliminations tout le long.', ['cycle', 'cycles', 'loop', 'loops', 'boucle', 'boucles']],
+ ['Fish (Base set / Cover set)', 'poisson', 'Famille X-Wing (2), Swordfish (3), Jellyfish (4). Base set : les lignes où le chiffre a peu de places. Cover set : les colonnes qui contiennent toutes ces places.', ['fish', 'poisson', 'base set', 'cover set']],
+ ['Fin', 'aileron', 'Candidat en trop qui empêche un Fish d\'être parfait. Les éliminations restent valables dans le bloc du fin.', ['fin', 'fins', 'aileron']],
+ ['Hinge & Wings (Pincers)', 'pivot & pinces', 'Dans un Y-Wing : le hinge (pivot) voit deux wings (pinces). Les pinces partagent le chiffre éliminé.', ['hinge', 'pivot', 'wing', 'wings', 'pincer', 'pincers', 'pince', 'pinces']],
+ ['Colouring', 'coloriage', 'Colorier en deux couleurs un réseau de strong links sur un chiffre : une couleur est toute vraie, l\'autre toute fausse.', ['colouring', 'coloring', 'colour', 'couleurs', 'couleur']],
+ ['Uniqueness', 'unicité', 'Une vraie grille a une seule solution. Les Unique Rectangles et le BUG+1 exploitent cette règle pour éliminer.', ['uniqueness', 'unicité', 'solution unique']],
+ ['ALS (Almost Locked Set)', 'presque sous-ensemble', 'N cases d\'une unité avec N+1 candidats : il « manque » une élimination pour en faire un subset.', ['als', 'almost locked set', 'almost locked sets']],
+ ['Chute', 'bande', 'Trois blocs alignés (une bande horizontale ou verticale de 3 lignes ou 3 colonnes). Utilisé par Chute Remote Pairs sur SudokuWiki.', ['chute']],
+];
+
+// Tutoriels « comment repérer », étape par étape
+const HOW = {
+ 'full-house': ['Parcours les blocs, lignes et colonnes presque pleins.', 'Compte leurs cases vides : s\'il n\'en reste qu\'une, c\'est un Full House.', 'Liste les chiffres présents : celui qui manque va dans la case.'],
+ 'hidden-single': ['Choisis un chiffre, de préférence le plus présent dans la grille.', 'Choisis un bloc où ce chiffre n\'est pas encore placé.', 'Chaque exemplaire du chiffre dans les lignes et colonnes qui traversent le bloc « barre » une ligne ou une colonne du bloc.', 'Barre aussi les cases déjà remplies.', 'S\'il ne reste qu\'une case libre : c\'est un Hidden Single, place le chiffre.', 'Passe au bloc suivant, puis au chiffre suivant. Fais pareil avec les lignes et les colonnes.'],
+ 'naked-single': ['Repère une case au croisement d\'une ligne et d\'une colonne bien remplies.', 'Liste tous les chiffres que la case voit : sa ligne, sa colonne, son bloc.', 'S\'il manque un seul chiffre de 1 à 9, c\'est la réponse.', 'Avec des notes complètes, c\'est immédiat : une case qui n\'a qu\'un petit chiffre.'],
+ pointing: ['Prends un bloc et un chiffre pas encore placé dans ce bloc.', 'Repère toutes les places possibles de ce chiffre dans le bloc.', 'Sont-elles toutes sur la même ligne (ou colonne) ? Pointing Pair si 2 cases, Pointing Triple si 3.', 'Barre ce chiffre sur le reste de la ligne, en dehors du bloc.'],
+ claiming: ['Prends une ligne (ou colonne) et un chiffre pas encore placé.', 'Repère ses places possibles sur la ligne.', 'Tombent-elles toutes dans le même bloc ? C\'est une Box/Line Reduction.', 'Barre ce chiffre dans les autres cases du bloc, en dehors de la ligne.'],
+ 'naked-pair': ['Repère les cases qui n\'ont que 2 candidats.', 'Pour chacune, cherche dans sa ligne, sa colonne et son bloc une case avec exactement les mêmes 2 candidats.', 'Trouvé : ces 2 chiffres sont réservés à ces 2 cases.', 'Barre-les dans toutes les autres cases de l\'unité commune (parfois deux unités : ligne et bloc).'],
+ 'hidden-pair': ['Prends une unité, souvent un bloc.', 'Pour chaque chiffre manquant, compte ses places.', 'Garde les chiffres qui n\'ont que 2 places.', 'Deux de ces chiffres ont-ils les deux mêmes places ? C\'est une Hidden Pair.', 'Efface tous les autres candidats de ces 2 cases.'],
+ 'naked-triple': ['Dans une unité, repère les cases à 2 ou 3 candidats.', 'Cherche-en trois qui, ensemble, n\'utilisent que 3 chiffres. Exemple : {1,5}, {5,9}, {1,9}.', 'Ces 3 chiffres sont réservés : barre-les du reste de l\'unité.'],
+ 'hidden-triple': ['Dans une unité, compte les places de chaque chiffre manquant.', 'Garde ceux qui ont 2 ou 3 places.', 'Cherche trois chiffres dont les places, réunies, ne font que 3 cases.', 'Efface tous les autres candidats de ces 3 cases.'],
+ 'naked-quad': ['Dans une unité avec beaucoup de cases vides, repère les cases à 2, 3 ou 4 candidats.', 'Cherche-en quatre qui n\'utilisent que 4 chiffres à elles toutes.', 'Barre ces 4 chiffres ailleurs dans l\'unité.', 'Astuce : regarde aussi le motif Hidden complémentaire dans les autres cases.'],
+ 'hidden-quad': ['Compte les places de chaque chiffre dans l\'unité.', 'Cherche quatre chiffres qui, à eux tous, n\'occupent que 4 cases.', 'Efface les autres candidats de ces 4 cases.', 'Souvent plus simple : trouve la Naked Pair ou le Naked Triple complémentaire.'],
+ 'x-wing': ['Choisis un chiffre et ne regarde que lui : clique-le sur le pavé, il s\'allume dans toute la grille.', 'Parcours les lignes : note celles où ce chiffre n\'a que 2 places.', 'Compare leurs colonnes : deux lignes avec les deux mêmes colonnes forment un X-Wing.', 'Les 4 cases dessinent un rectangle : barre le chiffre partout ailleurs dans ces 2 colonnes.', 'Recommence en partant des colonnes (les éliminations se font alors dans les lignes).'],
+ skyscraper: ['Choisis un chiffre et repère les lignes où il n\'a que 2 places (strong links).', 'Prends-en deux qui partagent une colonne d\'un côté (la base), mais pas de l\'autre (les deux sommets).', 'Un des deux sommets est forcément le chiffre.', 'Barre le chiffre dans les cases qui voient les deux sommets.'],
+ 'two-string-kite': ['Choisis un chiffre. Cherche une ligne où il n\'a que 2 places et une colonne où il n\'a que 2 places.', 'Une extrémité de la ligne et une extrémité de la colonne doivent être dans le même bloc (deux cases différentes).', 'Regarde les deux autres extrémités : l\'une d\'elles est vraie.', 'La case au croisement (ligne de l\'une, colonne de l\'autre) perd le chiffre.'],
+ 'empty-rectangle': ['Choisis un chiffre et un bloc où il a 2 à 5 places.', 'Ces places tiennent-elles toutes sur une ligne et une colonne du bloc, en croix ou en L ? C\'est l\'Empty Rectangle.', 'Cherche un strong link (ligne ou colonne à 2 places) dont une extrémité est sur une branche de la croix.', 'La case alignée à la fois avec l\'autre extrémité et avec l\'autre branche de la croix perd le chiffre.'],
+ 'xy-wing': ['Ne regarde que les cases à 2 candidats.', 'Prends-en une comme hinge (pivot), par exemple {3,7}.', 'Parmi les cases qu\'elle voit, cherche une wing {3,Z} et une autre wing {7,Z}, avec le même Z.', 'Toute case qui voit les deux wings perd Z.'],
+ 'xyz-wing': ['Cherche une case à 3 candidats {X,Y,Z} : le hinge.', 'Parmi les cases qu\'il voit, trouve deux cases à 2 candidats {X,Z} et {Y,Z}.', 'Z est commun aux trois : les cases qui voient les trois (en général dans le bloc du hinge) perdent Z.'],
+ 'w-wing': ['Repère deux cases qui ont exactement la même paire {X,Y} et qui ne se voient pas.', 'Cherche un strong link sur X (une unité où X n\'a que 2 places) dont chaque extrémité voit une des deux cases.', 'Si tu le trouves, au moins une des deux cases vaut Y.', 'Barre Y dans les cases qui voient les deux.'],
+ swordfish: ['Choisis un chiffre.', 'Note les lignes où il n\'a que 2 ou 3 places, avec leurs colonnes.', 'Cherche trois de ces lignes qui, ensemble, n\'utilisent que 3 colonnes.', 'Barre le chiffre dans ces 3 colonnes, hors des 3 lignes. Recommence en partant des colonnes.'],
+ 'simple-coloring': ['Choisis un chiffre qui a beaucoup de strong links (unités où il n\'a que 2 places).', 'Colorie une case en orange, l\'autre bout de son strong link en violet, et continue en alternant.', 'Colour Trap : une case non coloriée qui voit un orange et un violet perd le chiffre.', 'Colour Wrap : deux cases de la même couleur qui se voient ? Cette couleur est fausse partout.'],
+ 'unique-rectangle': ['Repère des cases {A,B} identiques.', 'Cherche-en trois qui forment trois coins d\'un rectangle sur 2 lignes, 2 colonnes et 2 blocs.', 'Le 4e coin contient A, B et d\'autres candidats ?', 'Ce 4e coin perd A et B, sinon la grille aurait deux solutions.'],
+ bug: ['En fin de grille difficile, regarde si presque toutes les cases vides ont 2 candidats.', 'S\'il en reste une seule à 3 candidats, c\'est un BUG+1.', 'Dans sa ligne, compte chacun de ses candidats : celui qui apparaît 3 fois est la réponse.'],
+ 'finned-x-wing': ['Cherche un X-Wing qui échoue à cause d\'une ou deux cases de trop sur une ligne.', 'Ces cases en trop (le fin) doivent être dans le même bloc qu\'un coin de l\'X-Wing.', 'Les éliminations de l\'X-Wing ne valent alors que dans le bloc du fin.', 'Barre le chiffre dans les cases des colonnes de l\'X-Wing qui sont aussi dans ce bloc.'],
+ jellyfish: ['Même méthode que le Swordfish, avec 4 lignes et 4 colonnes.', 'Note les lignes où le chiffre a 2 à 4 places.', 'Cherche quatre lignes qui n\'utilisent que 4 colonnes.', 'Barre le chiffre ailleurs dans ces 4 colonnes.'],
+ 'x-chain': ['Choisis un chiffre et repère tous ses strong links.', 'Pars d\'un strong link, saute vers une case qui voit son extrémité (weak link), puis prends un nouveau strong link.', 'Chaque fois que tu finis sur un strong link, regarde les cases qui voient tes deux extrémités : elles perdent le chiffre.', 'Garde la chaîne courte : 3 strong links suffisent souvent.'],
+ 'xy-chain': ['Ne regarde que les cases à 2 candidats.', 'Choisis une case de départ et un chiffre Z.', 'Avance de case en case : la suivante voit la précédente et contient le chiffre « restant ».', 'Quand la chaîne retombe sur Z, les cases qui voient le début et la fin perdent Z.'],
+ aic: ['Écris les candidats comme des nœuds : (chiffre)case, par exemple (3)L1C2.', 'Relie-les par des strong links (unité à 2 places, ou case à 2 candidats) et des weak links.', 'Alterne fort et faible, en commençant et en finissant par un strong link.', 'Élimine ce qui voit les deux extrémités.'],
+ 'als-xz': ['Repère des groupes de N cases d\'une unité avec N+1 candidats (des ALS).', 'Cherche deux ALS qui partagent un chiffre X dont tous les exemplaires se voient (le restricted common).', 'Cherche un autre chiffre Z présent dans les deux.', 'Les cases qui voient tous les Z des deux ALS perdent Z.'],
+ 'forcing-chains': ['Choisis une case à 2 candidats bien connectée aux autres.', 'Suis les conséquences de chaque candidat, l\'un après l\'autre.', 'Si les deux branches donnent le même résultat, ce résultat est vrai.', 'Si une branche mène à une contradiction, son point de départ est faux.'],
+ nishio: ['Suppose qu\'un candidat est vrai.', 'Avec ce seul chiffre, vérifie que chaque unité garde une place pour lui.', 'Si une unité n\'en a plus, l\'hypothèse est fausse : élimine le candidat.', 'Bowman\'s Bingo : pareil, mais en déroulant toute la grille. C\'est le dernier recours.'],
+};
+
+const BANK = {"pool":["000201470000003006790400000902000000050768090000000305000009031300600000086302000","005100007006507240000020008050001006401000809600300010500010000018406300300002900","300002080000500000701090020004900000090283070000001900010050403000007000080300001","097008000000000020450100000002090007040605010300020400000003074020000000000500390","400008500056000800309000000204030600007609100001080409000000906008000350005100004","005070600000902000708005040906000003000806000800000905070200401000708000004030500","003015000000040096080020007057002001030000020100500380300060070790050000000970800","200000400068070020070100006009207000601000204000603800800001040010020930003000002","010700000357000000020801000070000205080000040403000090000902060000000539000008070","800700600000800201010030000067008000050020010000300920000070080309005000005009007","000083050000190003030500960070000049400060007680000030067009020200034000040750000","900200000006030000030604007008500000490000016000003400500308090000090500000001002","700005800593000007000360000089100000610000042000004180000076000300000514002500006","000500630700000002016209007200800403007000100501002006600705210100000009024006000","900006000010307090000005400304020050002000300070040108007600000060902010000800007","024000006008036420100004000001040060000602000050070800000900002049760500300000680","850009600400005307000006000090300000100704009000001080000200000304600008006900043","200000000031029000700405010102800600000501000008003107070108004000930850000000003","003096000670050000004700003007300089409080507380009200800007400000060072000940800","060120004005000000200040005300090702000208000408010009100030006000000900700084020","043208000000053096900000020002040003000000000100030200060000004580960000000807560","804000200060003005290000030300002000002905400000800006050000067400100050003000809","000005034050009276900060000000540007000307000400081000000030005839700060540900000","001030400097800002000100050700000900400718005006000001070002000600007120004060700","030800904001070008708030200020000100000205000006000080007040809300020600602008010","000087093009000070000030100030002001800504006700300080002060000040000300510420000","009600500000005070650004009800903000002010700000208001200400063040800000006001900","100240300096003000400070090910005040000000000070400039080050003000300610001087002","087900200200000007000237040000308009308701402100409000050172000600000008001003520","501002800070900000002070000040050083000208000260030090000080700000009040003700106","000000000000410002950308000704100300080000070001003504000604031100059000000000000","000800096000000080100900500003600000006283400000005700009007005020000000730002000","500079860000400000020360100090040500100000002002090010003014080000006000018520004","000040700430001500000200014050002900008000300006700050310009000009300027004010000","030000045000106030009030060900560000003020400000097008060080500050209000390000020","009030000040006200500027009000001930080000070061800000700310002008700010000050700","400600007050090600100200040800010020000807000070060004010006005009080060700009008","700398000003001850000040000074000030500060001020000970000050000095200400000619003","006700000080040050000900081070300500801000307005007090130002000050070040000006900","000094030000120509003000020002960007600000008800015400010000900309041000070830000","007920000000000902020003010005009031708000504160400700080500090304000000000046200","000004009043089210000600840006000030050040080020000900034001000098230460500400000","000602000201700050800400900004010080010000030050060200007009005030007104000506000","100800054008002000032009100005000061000060000360000500009100380000200700820003005","005003704809050000010060000300200000060000040000001003000020010000090206402700900","009004005204307000310800000020500060500000009030009020000008051000903607700200400","600090001030000400010070908000500007095000840700008000306080070002000090400010006","010300000003050020905600000082000510500802006071000480000007108050090200000008060","060070030300000000054302070540100600093506740006004013020601380000000002080050060","010000090003002007800410600904600000008050100000008905002093008500100200030000050","000080006007000480004000052016002500000901000009800670720000900065000800900010000","050040600600001049710000800000070400000106000001090000005000032360500008008010060","020086000005090070000200906003572090000000000070963100104007000060020800000650010","090000000000183400100007006005010072803000509270050600500800004004691000000000060","890030000001700308350001007070502000009000700000407020100200093705003400000050076","003508170000001000200640090800000200020090050009000003090062001000100000041309600","403900000000000000700410085050036000107000603000190070340079001000000000000005906","970150200000004030001008570004000000600203001000000900042500700060400000005037042","820040500400800003006000008060200080080509030010007060100000800600002007003090056","900000000700200806064900100000040070300801004050030000005007430109003005000000001","000900005400002100030010009105000930708000201093000408500090010004800007900006000","078600001100420600000007080502060008000000000800050209060700000001036007700009810","000010000723000600069003004030400090000806000080001040300100820004000571000050000","006280040745000020300060000090100650000000000051002030000070005080000769070059300","007340000500000800031000900723010000060204090000070326008000670009000003000098500","006903000040001560000050007003040900400000005007010200800070000065800030000106800","409000010003100007010002003000097000040201030000460000900800040600003200030000905","930801000620000080000040900000050700300402005002030000005070000040000017000609058","000903000207001050060020080000000103608000905903000000040010030090400201000706000","700086004094000000000400050030100008510000069600005020040007000000000380900530007","054006710000804000093700000048000000300020006000000930000008190000305000036100480","000008902090700160021000000360020000000403000000090013000000630032009070508300000","609005000007300004000649000090000002000513000300000080000236000200004600000700405","650009108000002907000000050000076000083000460000310000090000000308500000501200084","100060900006409015004000006000001023008000700920800000600000100870103600001070009","400700600030000781000090400060009008057060210100200060002030000641000030003001007","000060245090208000000050000700004920060090030042600001000070000000301050175040000","350000070600730450070040008000056000500080007000170000100020040042065001080000023","480060000500070006200008050020400069005000700960001080030100005600090003000030048","001050080400006002029100070000030060000501000010070000040007650500900004060010700","360700000009013000007000000490607005506000309100905042000000100000890400000004023","001000250000910040000403001080500300009204100003008060700809000090042000068000400","000500206200160004009020370300600400000000000008002003093040100600035008704009000","003000200090004008500900003010500080045803920080002050100007005400100070008000400","060010004000002003002800070005040000380000061000090400020007800600500000700080020","500006900007200080400007000000010600018000720009070000000300007050009300004800001","080000000430050100907040000740035000100408005000270046000080309003060021000000060","020000000650000002010530706500140600900605008006093001104068030300000087000000060","460100050702050008008006000020900060000030000080007030000500400200060509040009083","000000100604070080080600020060380200003516400001097030090002040010030702002000000","000000400026001900094050000003002090060304070010800600000020710007500240008000000","000900000019008507000070004003700056006000100950006700600040000705300240000005000","007804000860009003003000009100000300350000072002000006600000900400500031000703600","020005600809720001500000009058000000170000092000000850900000008200064907001800020","810723490020000500094005000501900020000000000070002104000800210009000040082514079","000006100070310006300050900008000490600020005021000600009030001400095080003600000","000609700000200004070000063500062008030401020200890001640000030700006000009104000","001090050000200014040500902520000006000302000100000023608001070950006000010020300","020003900000000100405009700090050302700000001802060090009800405007000000004700030","480790000010000900000023008700000503000905000206000007100380000005000080000057024","003000520050008040900000006000045001006000400700690000200000009030700050085000300","060080204100900507000500030600059080000806000080410005010008000706004008802030010","002910806150048020008000010910002000000000000000300078020000600070480092809027400","090000081000060507401005000000950200800000004009081000000500803602090000130000020","072800500000030000004170030010000380500000004068000090080092700000050000009008450","004009000010020009000400528000000703803904201109000000295007000300090080000600900","700001900010030086040000100005790000800000004000084600002000050980050060006200003","000006180105700020000000003200040300900000002003080006700000000050001804019600000","000200016070004028000006490000040003800509004100070000019800000230400060580001000","000081060003900800070000014040006080290000071060700030580000040001009500020830000","064000270001040000900000003430060000005309800000020036100000002000030400023000580","500740030010000000234100000003007615000000000628500300000009528000000040050032007","050002006010080000004003000400098700500000004006410009000900200000060040700200010","100087020240001000080000060510003000007806100000400073020000040000900016070130008","000001000471002608502070000700200009200509001800006005000020106105400287000100000","130204608040003000000600000010002067200105009680700020000007000000300090407906083","014000000070160800009004201030090000025000790000080030203500600001037020000000480","700520000095008030008009600010003000009000200000200050007900500030400760000072003","060002000903850000400071030000000500201000907006000000050180006000027801000400090","005000090002003706300004000000500910059060870081009000000800007106900500020000400","000409050000068000300700001070006800506000402002900060200007004000630000010804000","090000500004500001000803060100000392040000050256000004070908000600002100002000040","960700000401005700020030001000007409000204000104900000300040070009100503000009028","100300400305009060002700800000802000800000001000604000007006500050200607009003004","260100004040007900590804000300609072000000000670408005000702049006900020400006031","690000008240000300001003002008012009020408010400390800700200900004000067100000034","061300000500061080930000004080000000003706200000000030300000078040820005000005460","100040003046030900000005000089200405500000006601004720000300000003020680900010007","082000043040000500503002000060001200900586004001900060000300601005000080710000430","710004000000050300800000062000092086090705020250680000360000001009030000000500039","000050001090300600000109004005000042903000706280000300300901000004006070100020000","000001008000040076009300002010008029200605001970200080400006200190080000300100000","002001560000200030090005120080050090009608400070090010021700080030002000067500900","002000000600501000183070005027009000000080000000600390500010638000304001000000500","000000000083100000900300017802070140031602790097050206740005003000006870000000000","000300000000080900210065004800050460540000019097040008700890053005020000000006000","480007000090030040310080072000140008100020004200056000820060057040070010000500083","500000002000180030008970400007004600600090008003600700005047100020051000700000004","097120000206040000000007009800002010005000900060300004600400000000090803000015740","090500000370016040200000000000007480100020006057300000000000009030640018000003060","003005000000106043608702105400000080000010000090000002305801204280403000000600500","000600905700200380000009200394000002005010400100000753003800000028007004907006000","000702800000000005091036000050060390400000001037040020000320780700000000003608000","000400000700060001000780900023900006480000039100003420001028000600070005000004000","070000100060000003104009000086204000020607080000103560000400806800000040005000070","063070000700200000180693000020100400005000100001005090000952013000008007000010280","100092000006700840040030000091007000020000080000100590000010050057003200000570006","000000000080012704400009160104000900000704000006000507045900003802530010000000000","062400000000001000048053002094060700000208000005030260500840970000500000000006150","700030906006007010080200300000009601000010000803500000001005090020100400308070002","000000902008004750002050000004008001800375006500600800000010300046800200705000000","000470010000300902010005004190002048000000000840600037300800020601003000020056000","700340000000005300603080049007000083009000200180000900370090604002100000000072001","010020300600800090007600201506100007000000000100004602708003900030008006001050020","600000070200004068003500090000005002070030010900700000020001800580400006060000003","000500900700430005409060700001094000300000002000780600008020307200048009003005000","070000010820070000000126000400000900230000057005000008000431000000050082050000090","004900000069720000200003000380000060002000700010000045000500007000016430000002500","960000700072603900300709600006004010000000000040800500007306005008102370001000062","000050340090300001000040060010000504002000800809000010030090000600002070047010000","000002000200570600390010080420000170000000000031000065070090023003026008000400000","000001600160000030203400050040379000007000800000864090010005903080000024009200000","000009030800500900007200016000060040470030059030050000260001500008005007050400000","700042309000050000029001500005007001930080065200500700008700950000020000502490003","002001030000000090090603800508000007010070050200000601007508010030000000020100900","000090010000007406090200730069050000400000005000060980035009040206800000070030000","004600000300009000890003010080306040640000037020701060070200085000500006000007400","020000070900038000080160000690005000200000001000400082000081050000590007070000020","000720000970003200003008006090005080005000300080400020400800100008100075000037000","020503406000100080300006000002000001086070350900000200000700004060004000503608090","000093600307600020000000019024800500000000000008005470280000000040002906009370000","800700401003040560000600000009030000030906070000070100000002000098060300204008009","070900600000006900039700024000209040020000010010405000460002850005600000003004090","000500900300098000000020834200300610005000700068007003619050000000470006007002000","000001800000003005075400001500106420030000080041708003100007650400800000007900000","000100046000703208000024900700800002008000700600001005006540000804307000590008000","000000050020059706000600890002096087000000000750240900018002000506980020090000000","700005600090000007005420009307008002000000000400500806100084900800000040006200005","060019000004000180000805000000060907670000024301090000000408000053000600000950070","070000000540000100186304090004102000000508000000907800090801425008000016000000080","040000803200030090090000015700300900000206000002007001420000060030050002506000040","000000050002035006004200030100087000390000024000920008010004200200360100070000000","800009040420100000003400720000041000104000308000590000086007100000005072010300005","067009000050602000300800096580000040100000007020000063610008009000507030000900150","080000700703090000206107000000480100600000003005026000000708302000050408007000060","400790000050004700960502400090001000010000020000300070005907031002400090000053006","034008000500920600200706000040000013007000200350000060000409006005012008000300190","000003504900620307000000060400100700600805009007004003080000000501047008204300000","704600010000780260005090004001000009040030020500000300400050600017063000050008102","000140003000000050006005800050800470790506028012009060001700900060000000300024000","000002400830000060057006000600030920000000000075020006000900210060000078002100000","970460000005200000216070090500082070000000000090340005020030819000004300000018052","030709200027000030000008009100602850004000900052401006600800000080000490005903080","000091007059008000080620090007000009508000604600000700070069030000800160300150000","000030001640000090810907000000004007270000089500800000000608072080000035900040000","700405000820900000903076000009000500300000006001000400000710902000009054000804003","000008176000040500009006002040005300500000007002700060100500900004060000873400000","106000098040630050000008406001086204000000000304790800409800000030051080810000703","060000490000000002200104080903040000005208300000090107070409006500000000089000020","010200090000000000906185300702600480000000000084009506005832709000000000060004050","100007095050800000067900210000600087002000900670008000025009170000002050930700002","050700006036000000000009400700018009000000000300450007004500000000000580200007010","009000020800371900410060000098600000300000006000004390000080073003719004070000500","000052083054300000200400510040600970000000000027004030091008006000009840480230000","000700083040810700000002009080090050105040907030070020500600000008051070620007000","010940000008003002007002060041300006000000000800006130050400600600700300000069050","000607052090080400065400000010904600000000000003801020000002340009040070740309000","403005000020003900090012006000000001102000403300000000500870020009200060000600804","069050001003000500800200000100006007070184090600300004000007008001000300900010760","070009100002730080600040000086010070003000200020080560000090007030057800007600030","000400001003001800000700094790020500300000009008090073920006000005100600600003000","000000006300000980008094130020051800070000040001640050039180200086000003700000000","000001028030850400000000070700006001020107040600900005070000000005078060380600000","034096000200400090000070006007003010850000049040600800400080000080005004000160980","800000950002010700700000004008605000070941020000702500300000002004070300021000005","070016009000090020003400000050600094409000206120009050000004800010030000800560040","000090106010000807900080050000008004180503079700900000090040003207000060603020000","000005800060000015504200006000910004005607100900024000800002309140000060002300000","060000004000003008001804500009000020200407005040000100004902300700300000500000060","006003000000200009200795100350000070002000300080000026009436002100007000000900400","000000300039040860600030005000300208300010009902008000200070001013020680004000000","006080003000004002100607400000000106054010270907000000008406001300800000200090600","001300000090007000237001060700000618010706090946000003060100954000200080000004100","010078000800300000064050030007000006020519070100000900090030720000007004000820050","000100025000802300002000900400007031030000070780600004008000400005208000670003000","400102900090000000506080000910005027000407000670800059000070501000000070001304002","000170309000002780000040100008007013503000902210900500005080000091200000307051000","010024700700006580000700000007200010930000065050008300000001000076500003005680020","500008027400900500030000600060003000050102040000600080001000030005004002290800001","000086200000200041900000700009015008010000060500390100005000007720004000001830000","003600001510030080000085000026000000070902010000000920000820000060050048800003200","030490608000060700010008000560100000809000106000009052000800020001040000402056080","400702300080060009700900140100000800600000007005000004061007008200090060007206001","380009007090030000050000006075016000800040005000780410100000020000020080600400079","900080000005100400040605000300470006079000130400019007000501020001008600000060001","080000700903087050600009000150000603000000000806000024000100007070950406008000030","040000020002008001000000590350047080700301009010890035087000000500700900090000060","395100007000000100000306004540002000020000080000400032100605000009000000200001975","000109030000000500009206008607020005080000090500080402400605200006000000010803000","020000008001050200009080001042018005050607020700920380100060900008090700200000010","200000090030046080006900005002009000300070004000500300700008500040320010080000007","700000806025000009000009450010003020000187000070500010082400000600000380307000004","079500000000000030800406207046301800008000900001805360402908006080000000000007480","000060004130500090640009000007000103010000070403000500000300047070001068800070000","004000097080700000907008400400260000039000240000039005003100708000002030240000100","060091403050000200000070090085400000300000008000005160070040000004000010208960040","700305000000009003039000080140050000003108400000060071020000730300900000000601009","070000003600090007020076950807003000040000010000400306081640030400010005900000060","030106007000000900000020086000605009840000065500703000610050000002000000700209040","073000900002600080000053000400021000200060008000380007000910000010008200008000650","900030040600010005048000002400007300000359000009200006100000450500080001020090003","000000300950030040004861000012005080503000107070100530000948700020010054007000000","026850090000900610000000230000048000802000104000170000064000000018005000090061870","050210000010680750000004600100000030205000106060000004009700000027048060000095040","000300100120090030000000068302610000007020800000073906280000000070030051005009000","031054080405008000800300000100900000009020100000005007000001009000800603050640210","000700001042000000010039070200090700009106800007080003090560040000000380500007000","000008090200000007870005403000000150004020600097000000906500032700000001030800000","000150700000480159000002006836000500050000090009000631300700000167024000004019000","050000420009020056000340800000700002030892070200006000003071000790080200062000010","000010605050000400800540070302060000560000031000050902070084003003000040208030000","000785060090000030026090000069200450000000000081003670000010740050000090040637000","030009780109000200004080031050700000002050800000001090560030400001000308097800060","002001050710000900605900000021700005040030080500002740000003402006000078050800100","009000870000270000402000063000804090007010400040507000690000201000053000058000300","604700030302580600007900000000000086009000500820000000000007300003061705070005809","001079030007304059000000007030080001005000700800090060500000000640701900090530600","000004020090210060006003510004900000970102086000007400017400900040079050060300000","010095060050000801000206000700000000094060250000000009000301000103000020060480070","000900080300070406100000029020300008060215040900007060230000004704050002010009000","000915000040060519000000002006002100820000056004100900400000000132050060000831000","016007000000006490030005000090000005402508903800000040000200060085600000000100570","400030000000205740030000206000050980003607100054020000301000070042106000000080001","008004001300906080004000390480020000530000026000040075045000100020501008100400500","600720040050040200042009003000005806000000000905400000500200430008030070030071009","209700000040090000000408060092300006003000700100004230070501000000040080000006405","006000009000060051040008000050810300600030002003054060000700020890040000100000600","094008010300005004008140300000000800670504091009000000006021400800400006040600120","001706009007000030820300000680040000005000200000030058000004087040000100100209500","004050060000002030200700094008006000007814600000500700730005008040100000010090500","040000007005039106008010030030005001400020003700300020080090600609540300500000010","420050800000370060000004030002007080009030700060200400050700000090068000001090027","000900006750030208300001090000008042000010000480600000060800003904060085500009000","120005000000000005005042800000006530043000270078300000007510300300000000000700049","081050070600098400200300000000000504150000039309000000000004003003960005090080610","002100905700020610000008700104060090000000000070040301007200000046010008905007200","002003006050008000309070024000500063000000000930001000720060309000800050800700600","000400008430080600000000401094501800300000009006209310608000000009060043200007000","700108002200600031006000090000700000030209040000006000020000100670001005800507009","070002509000600002000175000002050946000000000657040100000514000200008000108200090","000050009700030020500209040005320400008000900002085300040503001020040006300060000","000000650060400700100005034000702040006010900070509000630900002001007090047000000","007093006605100000090000070280400000060000090000007081010000050000002408500810700","490003010000009500000000739000900306260000085503004000935000000008400000020600053","200000900850000603090081000020700000960000038000009040000460090102000064009000005","030100700800030000219040000073002000400050001000300460000080276000020008002003040","090406000800000004420900500180000070004030900070000012002004089900000001000208040","500806017060000000009000206700043000001000700000570009806000100000000090390104005","180000006500006004000370800000009020050168070090400000009042000800900007400000095","900005407080040000040100000004019600200000003006270100000002030000090050701600004","509001600000000024060800000006070002040136070100050800000004030610000000003500407","003090005608240090070500000320000400007000200004000081000008030030029108100060900","030609050200000010005000608009040001003106500800050300504000100060000002080704060","030905000000000420007010800000029001083000970200170000006090700054000000000607050","002000000091030000530802000600100003040509020200003007000706059000050180000000400","047580000050070000809000001605800000081050460000002905700000208000040010000018530","800006000040108700060054080910000600034000210002000049090640070008703090000800004","000005006000700000010430005830502001052000830400103027300029070000004000600800000","002008091060030048000000000540600000030040050000001037000000000920080060480300500","010008030050300070020090400098030000200000007000080250009070010060001090070800020","000009100060310004800050007102000000506204803000000702400070009700061030005900000","000061092001000708000040030700090100800402003004030005060070000107000300340980000","013000000960300100050070600000050004008903700700080000009030080006004095000000270","070000000080050203436001007001690070000000000040015600700500314903070060000000090","030092000521400000006000003000009705000301000105700000600000400000004286000610070","600500008807200000034900005005030040700000002080070100500009480000006209200001006","901004000003009000640300000062700035150000072730006810000005048000900500000800709","600500020050010048070400000905100700100000002007004503000001060580090070060008001","000074105000005308150000400900050030004080500020010009006000073209500000401320000","100000040070100030008604000012400007000753000400002360000509800040001090020000005","000080145005000020004201078500090200000605000008070006180306500060000800453010000","000010020700034500800500306050000260100000005096000080507002004009460001040050000","000800037006100005000090860000308070040060090050709000019080000800002300520001000","450000001000709004080300700001070048000000000560020100002003060100607000600000013","700009000602001000000006320070000800860502034004000090085700000000100502000300008","300060000060280019201700500003000040000853000010000600004008206780021050000040007","040800200000001000200097006007080020002000500060070800400250007000300000001009060","000200907000800002000034010075100600900403005004007390060510000500009000209006000","000000307005104006600052090008000040003209500040000600030960005100403700806000000","030000510000060094000500803300002058006403100120600009503008000240030000078000030","604009000050003000002060801400000000800207003000000002907010600000900070000600208","000038000108000600070610005004009008006050200900800300400087020003000504000390000","002000004006084050150002006700420000400907005000053009200800097040270300500000400","000050072000700030300092810030070021006000300120030060075420003040007000280060000","052060004000000006000500270000700045060814090290006000021005000800000000600040720","000000080860001005012078040004003006000619000600200300020160450500900018040000000","001906000060408500890050000908700000003060900000009201000090052009804070000503800","000306010040000270000052600050400031000080000890001040008290000021000090070104000","204390600061008004000001000190000000057000140000000025000100000300400970006037408","029054180005000007004001300070002008000607000600300070008100700900000800017460590","960000000400037092003100000130092040007000200020710038000001800350280001000000064","007005300540060000300800000004500807800000002701008900000003004000070058002400100","700028090000903070089050000600004000470000035000200004000080320090507000060340007","000009040007050001402010030100060000600401007000090003020030109800040200060100000","000902008300010000057008100500600000040000020000004003003200950000050006400709000","007080020020506009000007500300000000240010097000000003004600000600905010050030800","681004070500000002200105040700000080005802900010000004050607008900000006070200593","000030005060500000009680030002000708140000052508000300090023500000007040700010000","040700000307048600020009007830050000602000403000030065200900070003480106000005030","002809704000000010000300580007206000090040060000501400023005000040000000506903200","000006700000010590400070103003000050007509300080000900605030001038040000002100000","520100800080320006400008000090081000040602010000590060000200007900035020001007083","070000048009020000000500200047006020500102007020400360006004000000060900290000070","000805100060900400907000060780309040000000000030608091040000502003002010006503000","700100380100048020000090000609000000801000506000000207000010000050780004017004003","050300007070010000000000082000070024700030009920060000490000000000020060300004050","810000002000300080700090014000001050420906031050400000180060003070002000600000027","030420000902031000800600000008240701300000008107086500000004002000750109000012070","002098700009000050000006009900580070040010090050042001400800000030000900006420100","006300009000050300700620050243000000010000090000000238070064005004010000600003800","009000610030470000500009008000000170800050004041000000300700006000083090096000300","037040860000800053004000000008003004600000009200600700000000500380002000069080310","050027690300090002000506000007030000013000780000040900000608000800010009035970040","061200090400015000070360400200000000054000830000000002007084050000130006020009140","050000008070080200004290000000300040590408076060001000000062900006030050700000030","003002040500060720000300100007500600600090007004008200005009000079030001010400300","107600504000950000090000030006000001004706300200000600020000010000043000405001903","060000087810305002000000000600209300051000240002604001000000000200906014490000020","060050030509060008704009000023400000900706004000008360000900705100040603090070040","070900300130500040005000008604080000090402060000030409700000500020001034006004080","006100000251300006800600700000040070400509001090060000005003009900005647000006500","406000000070000005001007260030002800080704010005800090097100500500000030000000108","700038204000010030863000500000005480000204000049700000002000648050020000608470005","001600020000000003059200000230401600008050400004309058000004370400000000060003800","910060000063800000080005000008091005000402000100370200000900020000004710000030046","000000200070900010203165007007001000410000058000800900900512704060007080004000000","020003000500000000130008700300051020000874000080390007004900031000000002000400050","160080000005002040000005007028500030000000000050003810400900000090800700000010096","700000000001000097300200014000302040540010073010408000690003008830000400000000009","030071000001005200700080006090010007000504000300020080200090001004300700000150060","000600750000017000004090130000800001800746009200001000037080400000270000029004000","000490003020008100000002500700600900093000260006001004004800000009100050800039000","000310008000000070600078040500080090069000530020090006030260001010000000400037000","005200700080634090004000000020903040000000000010802050000000900090186030008007200","000000304020700060000086000005009407800203005604500100000830000070005020106000000","204700000070010052008000070059020006000105000400060510020000100340070020000009705","002700013007300000090005000703200000000908000000006507000500080000004200610007900","703500080900007300060000007050096701006000400307140050100000020002400008070009103","000000001070002930400300600006021005200907008700850400007008003028700010300000000","280500090009040000000021000096800700700000003004007960000210000000090600070004025","009740001710800000008060003004020007090000050300090800100050200000004076400079500","001730490000059100800000000090000060007040300030000020000000007005270000074081900","000070090502100804086000100008501300300000008005403600007000480804009701020040000","000907800000500401000030050641000009008000700500000348050010000206008000003206000","670301000020000006100005070509408020000000000080703605050900007200000060000206048","000065004000700510040020900057000000001259700000000130009010060028006000300490000","600370000008000610040006009170043000000000000000290075400600020083000900000027004","020007030000210005000090100700000080130000042090000007008020000900076000040300070","000007630030008200900000504070065300090010060003270010809000003007500040056700000","000006097060980500000700020003100005009030400500009700040008000005027060230600000","065000009000769020000003000020000090403000601080000070000800000070534000100000230","000000600350004079100900005009800700000020000008006500200005007590700042003000000","900047800008000057020005000070100200000508000006004080000200030650000100007350008","004100000002094000800003500408009305060000020201400806007900008000540200000002100","205010000900007000038000070090800705000721000703005080050000930000100006000090208","000900310000681009000000600002030980709050203041020700007000000100398000038007000","204300000060050400000072100400000035000000000190000006005790000003080050000003901","006070100170603000090000004060930010000000000080062070800000040000405039004080200","002609470000030000000000052000006007400517006100900000810000000000060000065203900","002700904000030180400600020001003290040000030069100700020007009085090000704002600","000490000030000480000001260852007000010000040000900815089300000026000070000068000","200600300040037960000800000000400809600379001907001000000008000092740010001002004","000100000703085600098000057005600049000000000940001300680000730007590806000007000","500040000970006050000390800060007200802000906009600010001074000080500094000030001","000092050008000607002003010080930000700000009000067080030200100504000700010340000","800026000000070061002300000008607302900000004201403900000004700520080000000960008","007900000080030070006580309000000106103000502208000000701023900030040050000005700","000870060006010400000006208900003046001000900560700002308600000007040300050037000","501002087608004000020000001009030000060408010000020300700000040000500702430600108","200007003000080000007204100309046702001000300702350609006403200000090000900500006","098130040005000900070000006000483000002010400000762000100000030009000600030049270","601900000800005600052800007407008000000020000000700903700009860005600001000004702","000000070548900000100002900004020001701408309900030400009600003000003214030000000","800900000300005010006010007000500008021846730500003000700030900050100002000002006","400721900800300000060800100108000000200607008000000301005002060000005003004138007","080060712007005064000080503000500900000803000008006000805070000930600400764030080","000704500090300008057900640000000960000050000081000000065009730800003090003206000","000000000007830400059006007010050308008201700705090040800500290002084100000000000","300652000092000000504000800609040000400010003000080204005000608000000340000193005","008067200000100070020305900000008700860000012003900000004206090030001000005790100","043000010008503040200600000000002008187305264500800000000006003030708900060000570","000900570600000200042807010000200680000070000084006000060305820009000007023001000","520100900406070018001005000000500030600000009030007000000800200150090603002004075","080304000601009070009100000720400000506000704000007023000003100050700302000201040","008400002000007506000020070070002198200000007863700050030040000109500000500003700","304705000057090000200000087000800350008070900043006000830000001000040890000107603","043007020000023000000800309570000902000705000306000058102006000000180000090500130","371000000000104700040600001005000400630000058009000200100002090008309000000000672","100000200350800000047001000200706459000040000479305008000500790000007084006000002","800903000120085000040600070200000300390000064005000007080006020000190083000802001","080000050020400709000531000100000980000905000069000002000754000704008030090000070"],"ex":{"full-house":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"hidden-single":[0,1,2,3,4,5,6,7,8,9,10,11,24,12,13,14,15,16,17,18,19,20,21,22],"naked-single":[0,1,3,4,8,10,24,13,15,16,20,23,25,26,27,28,29,30,31,32,33,34,35,36],"pointing":[0,1,3,8,10,24,13,15,16,18,23,37,38,26,27,29,39,40,30,31,32,41,35,42],"claiming":[0,10,24,16,18,23,38,27,30,31,33,35,36,43,44,45,46,47,48,49,50,51,52,53],"naked-pair":[3,13,14,20,26,27,33,41,36,54,44,47,55,50,51,56,57,58,59,60,61,62,63,64],"hidden-pair":[1,16,20,30,32,43,65,47,49,51,66,67,68,69,70,71,72,73,74,75,76,77,78,79],"naked-triple":[3,24,47,51,57,59,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97],"hidden-triple":[4,63,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119],"x-wing":[0,3,18,45,46,50,51,120,62,66,63,74,121,122,78,123,124,125,126,127,128,129,130,131],"naked-quad":[56,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154],"hidden-quad":[155,156,157,158,159,160],"skyscraper":[0,1,3,18,37,41,36,43,65,44,46,49,55,56,57,161,61,63,64,80,162,163,164,70],"two-string-kite":[0,10,24,23,38,26,30,41,36,54,51,132,120,66,63,165,70,166,71,167,168,77,79,83],"empty-rectangle":[36,54,51,56,61,62,80,69,71,72,79,169,125,133,170,171,172,84,173,130,174,175,99,176],"xy-wing":[10,14,16,37,54,45,47,50,51,177,63,80,178,165,179,180,81,166,167,74,75,181,121,168],"xyz-wing":[23,26,36,56,66,68,69,124,182,170,183,175,184,176,185,186,187,188,189,190,191,192,193,194],"w-wing":[4,20,37,45,47,48,195,50,51,56,196,66,67,69,71,181,121,122,79,197,198,83,133,170],"swordfish":[26,32,122,199,200,201,94,96,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217],"simple-coloring":[56,71,218,133,219,220,221,222,97,223,224,225,226,227,228,112,229,230,231,232,233,234,235,236],"unique-rectangle":[4,10,68,237,133,126,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255],"bug":[54,76,256,257,258,97,259,260,223,261,262,263,264,265,266,267,211,268,212,269,270,271,272,273],"finned-x-wing":[38,51,58,66,165,169,83,170,274,174,175,99,243,86,246,275,276,277,278,279,280,281,282,255],"jellyfish":[283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299],"x-chain":[51,56,132,133,129,99,220,300,276,301,302,248,303,304,305,306,307,308,309,310,311,312,313,104],"xy-chain":[24,37,314,45,47,51,132,61,315,66,80,76,122,98,83,124,125,133,316,199,84,174,175,240]},"games":{"full-house":[],"hidden-single":[2,5,6,7,9,11,12,17,19,21,22,317],"naked-single":[25,28,34,318,319,320,321,322,323,324,325,326],"pointing":[8,15,29,39,40,42,327,328,329,330,331,332],"claiming":[31,35,52,53,333,334,335,336,337,338,339,340],"naked-pair":[13,27,33,60,341,342,343,344,345,346,347,348],"hidden-pair":[349,350,351,352,353,354,355,356,357,358,359,360],"naked-triple":[361,362,363,364,365,366,367,368,369,370,371,372],"hidden-triple":[100,373,374,375,376,377,378,379,380,381,382,383],"x-wing":[78,384,385,386,387,388,389,390,391,392,393,394],"naked-quad":[136,142,395],"hidden-quad":[158,159],"skyscraper":[1,3,18,43,65,44,46,49,55,57,161,64],"two-string-kite":[0,30,70,77,396,397,398,399,400,401,402,403],"empty-rectangle":[62,72,171,173,404,88,405,95,406,407,408,409],"xy-wing":[14,16,177,63,178,179,180,81,167,74,75,168],"xyz-wing":[23,36,182,183,176,188,192,410,411,412,413,414],"w-wing":[20,48,195,50,196,67,181,121,79,197,198,415],"swordfish":[26,202,204,208,216,217,416,417,418,419,420,421],"simple-coloring":[71,226,233,236,422,423,424,425,426,427,428,429],"unique-rectangle":[4,10,68,237,126,238,239,241,247,249,250,251],"bug":[54,256,257,258,97,260,261,264,265,267,268,269],"finned-x-wing":[243,246,430,431,432,433,434,212,435,436,437,438],"jellyfish":[284,285,288,292,295],"x-chain":[56,129,301,302,303,308,309,310,313,104,223,439],"xy-chain":[37,314,45,47,51,132,61,315,66,76,122,98],"beyond":[24,38,32,41,58,59,120,80,440,69,165,166]}};
+</script>
+<script>
+{
+const { cn, un, bit, has, digs, PEERS, R, C, B, ORDER, UNITS, UNIT_OF } = SU;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const cl = a => a.map(cn).join(', ');
+const dl = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
+const PLACE_T = ['full-house', 'hidden-single', 'naked-single', 'bug'];
+const NO_NOTES_T = ['full-house', 'hidden-single'];
+const LIVE = 5; // techniques assez fréquentes pour générer les grilles en direct
+const MODES = { guide: 'Guidé', spot: 'Repérage', ex: 'Solo', game: 'Partie' };
+let store = { done: {} };
+try { store = JSON.parse(localStorage.getItem('sudoku-az-v1')) || store; } catch (e) {}
+const save = () => { try { localStorage.setItem('sudoku-az-v1', JSON.stringify(store)); } catch (e) {} };
+
+const S = { tech: 'regles', mode: 'game', p: '', sol: [], giv: [], val: [], notes: [], init: null, sel: -1, noteMode: false, focus: 0,
+  target: null, inst: [], hint: null, lvl: 0, undo: [], won: false, msg: '', last: {}, tour: null, ti: 0, found: new Set(), state0: null };
+window.__S = S; // pour les tests automatisés
+function setTheme(m) { document.documentElement.dataset.mode = m; $('theme').textContent = m === 'dark' ? '☀ Passer en thème clair' : '☾ Passer en thème sombre'; }
+setTheme(store.theme || 'light');
+$('theme').onclick = () => { store.theme = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'; save(); setTheme(store.theme); };
+
+// ---------- navigation ----------
+const lvlOf = id => GROUPS.find(g => g[1].includes(id))[0];
+function renderNav() {
+  $('nav').innerHTML = GROUPS.map(([g, ids]) => `<div class="grp"><h3>${g}</h3><ul class="tl">${ids.map(id => {
+    const n = store.done[id] || 0, cls = !L[id].ex ? 'th' : n >= 3 ? 'full' : n ? 'half' : '';
+    return `<li><button data-t="${id}" aria-current="${id === S.tech}"><span class="dot ${cls}" aria-hidden="true"></span>${esc(L[id].n)}</button></li>`;
+  }).join('')}</ul></div>`).join('');
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; choose(b.dataset.t); $('side').classList.remove('open'); $('menu').setAttribute('aria-expanded', 'false'); });
+$('menu').onclick = () => { const o = $('side').classList.toggle('open'); $('menu').setAttribute('aria-expanded', o); };
+document.addEventListener('click', e => { if ($('side').classList.contains('open') && !e.target.closest('#side,#menu')) $('side').classList.remove('open'); });
+
+function choose(id, mode) {
+  if (!L[id]) id = 'regles';
+  S.tech = id; S.mode = mode || (L[id].ex ? 'guide' : 'game');
+  // dans Claude la page tourne en about:srcdoc, où replaceState est interdit : on se rabat sur le hash
+  if (location.hash.slice(1) !== id) try { history.replaceState(null, '', '#' + id); } catch (e) { try { location.hash = id; } catch (e2) {} }
+  store.last = id; save();
+  renderNav(); renderLesson(); showView('cours'); newPuzzle();
+}
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id !== S.tech && L[id]) choose(id); });
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b || b.disabled || b.dataset.m === S.mode) return; S.mode = b.dataset.m; renderModes(); newPuzzle(); });
+function renderModes() { document.querySelectorAll('.seg button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === S.mode); b.disabled = b.dataset.m !== 'game' && !L[S.tech].ex; }); }
+
+// ---------- leçon & lexique ----------
+function glossHTML() {
+  return `<dl class="gl">${GLOSS.map((g, k) => `<dt id="g${k}">${esc(g[0])} <span>· ${esc(g[1])}</span></dt><dd>${esc(g[2])}</dd>`).join('')}</dl>`;
+}
+function renderLesson() {
+  const l = L[S.tech], n = store.done[S.tech] || 0, how = HOW[S.tech], intro = S.tech === 'regles' || S.tech === 'candidats';
+  $('title').textContent = l.n;
+  $('lv').textContent = lvlOf(S.tech) + (l.fr && l.fr !== l.n ? ' · ' + l.fr : '');
+  renderModes();
+  const tips = `<div class="tips"><h4>Repères</h4><ul>${l.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  const howH = how ? `<ol class="how">${how.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '';
+  const ex = l.ex ? (BANK.ex[S.tech] || []).slice(0, 2).map(k => BANK.pool[k]) : [];
+  let h = `<p class="sum">${esc(l.sum)}</p><h3>${intro ? 'L\'essentiel' : 'Le principe'}</h3><div class="body">${l.body}</div>`;
+  if (ex[0]) h += example(ex[0], 1);
+  if (how) h += `<h3>Comment le repérer</h3>${howH}`;
+  if (ex[1]) h += example(ex[1], 2);
+  h += tips;
+  if (l.ex) h += `<h3>S'entraîner</h3><p class="modes"><b>Guidé</b> : je te montre où regarder, étape par étape. <b>Repérage</b> : tu touches les cases du motif. <b>Solo</b> : tu trouves et appliques seul. <b>Partie</b> : une grille entière de ce niveau.</p>
+    <div class="cta">${Object.entries(MODES).map(([m, t]) => `<button class="btn${m === 'guide' ? ' pri' : ''}" data-go="${m}">${t}</button>`).join('')}</div>
+    <div class="prog">Réussis en Repérage ou Solo : ${n}${n >= 3 ? ' · technique maîtrisée' : ' / 3 pour la maîtriser'}</div>`;
+  else if (!intro) h += `<div class="cta"><button class="btn pri" data-go="game">Essayer une grille hors catégorie</button></div>`;
+  else h += `<div class="cta"><button class="btn pri" data-go="game">Faire une grille facile</button></div>`;
+  if (S.tech === 'regles') h += `<h3>Les définitions à connaître</h3><p class="modes">Les termes sont ceux de SudokuWiki, avec leur traduction. Tu les retrouves dans l'onglet Lexique, et en touchant les mots soulignés.</p>${glossHTML()}`;
+  $('vCours').innerHTML = h;
+  linkTerms($('vCours'));
+  $('memo').innerHTML = `<h2>Mémo : ${esc(l.n)}</h2>${how ? `<h3>Comment le repérer</h3>${howH}` : ''}${tips}<div class="cta"><button class="btn" data-v="cours">Relire le cours</button></div>`;
+  linkTerms($('memo'));
+}
+// exemple illustré du cours : la grille au moment où la technique s'applique, motif et éliminations dessinés
+function example(p, k) {
+  const g = SU.grade(p, S.tech), st = g.target; if (!st) return '';
+  const stage = tour(st, g.state).pop(), notes = NO_NOTES_T.includes(S.tech) ? Array(81).fill(0) : g.state.c;
+  const vw = { cells: stage.cells, units: stage.units, marks: stage.marks, elim: st.elim, place: st.place, focus: stage.focus, no: stage.no };
+  return `<figure class="ex"><h3>Exemple ${k}</h3><div class="board mini" aria-label="Exemple ${k}">${gridHTML(g.state.v, notes, SU.parse(p).map(Boolean), vw, stage.focus)}</div>
+    <figcaption>${esc(st.txt)}</figcaption><button class="btn" data-ex="${k - 1}">Voir cet exemple pas à pas</button></figure>`;
+}
+// souligne la première occurrence de chaque terme du lexique dans la leçon
+const TERMS = GLOSS.flatMap((g, k) => g[3].map(a => [a, k])).sort((a, b) => b[0].length - a[0].length);
+const TERM_RE = new RegExp(`(?<![\\p{L}\\d])(${TERMS.map(t => t[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\d])`, 'iu');
+function linkTerms(root) {
+  const used = new Set(), walk = [];
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('h2,.en,dl,.term,b,h3,h4') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  while (tw.nextNode()) walk.push(tw.currentNode);
+  for (let node of walk) {
+    for (let guard = 0; guard < 6 && node; guard++) {
+      const m = node.nodeValue.match(TERM_RE); if (!m) break;
+      const k = TERMS.find(t => t[0].toLowerCase() === m[1].toLowerCase())[1];
+      if (used.has(k)) { // terme déjà lié : on continue après lui
+        const rest = node.splitText(m.index + m[1].length); node = rest; continue; }
+      used.add(k);
+      const after = node.splitText(m.index), restNode = after.splitText(m[1].length);
+      const b = document.createElement('button'); b.className = 'term'; b.dataset.g = k; b.textContent = m[1];
+      after.replaceWith(b); node = restNode;
+    }
+  }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('.term'), pop = $('pop');
+  if (!t) { if (!e.target.closest('#pop')) pop.hidden = true; return; }
+  const g = GLOSS[+t.dataset.g], r = t.getBoundingClientRect();
+  pop.innerHTML = `<b>${esc(g[0])}</b><i>${esc(g[1])}</i><p style="margin:6px 0 0">${esc(g[2])}</p>`;
+  pop.hidden = false;
+  pop.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8)) + 'px';
+  pop.style.top = (r.bottom + scrollY + 6) + 'px';
+});
+$('vLex').innerHTML = `<h2>Lexique</h2><p class="sum">Les mots du sudoku, en anglais (comme sur SudokuWiki) et en français.</p>${glossHTML()}`;
+
+// ---------- grilles ----------
+const pick = (arr, key) => { if (!arr || !arr.length) return null; let k = arr[Math.random() * arr.length | 0]; if (arr.length > 1 && k === S.last[key]) k = arr[(arr.indexOf(k) + 1) % arr.length]; S.last[key] = k; return BANK.pool[k]; };
+function liveFind(test, ms = 700) { const t0 = performance.now(); while (performance.now() - t0 < ms) { const { p } = SU.generate(); if (test(p)) return p; } return null; }
+function gameTarget() {
+  if (S.tech === 'regles' || S.tech === 'candidats') return 'hidden-single';
+  if (!L[S.tech].ex) return 'beyond';
+  return S.tech === 'full-house' ? 'hidden-single' : S.tech;
+}
+function newPuzzle() {
+  S.msg = '<p>Préparation de la grille…</p>'; S.tour = null; S.hint = null; renderCoach();
+  setTimeout(() => {
+    const t = S.tech; let p = null, g = null;
+    if (S.mode !== 'game') {
+      if (ORDER.indexOf(t) < LIVE) p = liveFind(q => (g = SU.grade(q, t)).target);
+      if (!p) { p = pick(BANK.ex[t], 'ex' + t); g = SU.grade(p, t); }
+      loadEx(p, g);
+    } else {
+      const gt = gameTarget(), k = ORDER.indexOf(gt);
+      if (k >= 0 && k < LIVE) p = liveFind(q => SU.grade(q).hardest === k);
+      if (!p) p = pick(BANK.games[gt], 'g' + gt) || pick(BANK.games['hidden-single'], 'g');
+      loadGame(p);
+    }
+  }, 30);
+}
+function base(p) {
+  S.p = p; S.sol = SU.solve(SU.parse(p), 1).sol; S.giv = SU.parse(p).map(Boolean);
+  S.sel = -1; S.hint = null; S.lvl = 0; S.undo = []; S.won = false; S.target = null; S.inst = []; S.init = null; S.tour = null; S.ti = 0; S.found = new Set(); S.checkBad = false;
+}
+const keyCells = st => { const k = [...new Set(st.marks.map(m => m[0]))]; return k.length ? k : [...st.place, ...st.elim].map(x => x[0]); };
+function loadEx(p, g) {
+  base(p);
+  S.val = g.state.v.slice(); S.notes = NO_NOTES_T.includes(S.tech) ? Array(81).fill(0) : g.state.c.slice();
+  S.target = g.target; S.init = g.state.c.slice(); S.state0 = g.state;
+  const s = SU.clone(g.state); // toutes les occurrences de la technique : on accepte n'importe laquelle
+  for (let k = 0; k < 40; k++) { const st = SU.T[S.tech](s); if (!st) break; S.inst.push(st); SU.apply(s, st); }
+  const name = esc(L[S.tech].n), place = PLACE_T.includes(S.tech);
+  if (S.mode === 'guide') { S.tour = tour(S.target, g.state); S.msg = `<p class="obj">Exercice guidé : ${name}</p>`; }
+  else if (S.mode === 'spot') S.msg = `<p class="obj">Repérage : trouve le motif « ${name} ».</p><p>Clique les ${keyCells(S.target).length > 1 ? keyCells(S.target).length + ' cases qui forment' : 'la case qui forme'} le motif${place ? ' (la case où va le chiffre)' : ''}. Pas besoin de toucher aux candidats.</p>`;
+  else S.msg = `<p class="obj">Solo : trouve ${place ? 'un placement' : 'une élimination'} avec « ${name} ».</p><p>${place ? 'Place le bon chiffre dans la bonne case.' : 'Passe en mode Notes et barre les candidats concernés (clique-les ou tape leur chiffre).'} Bloqué ? « Indice » révèle la piste en 3 temps.</p>`;
+  render();
+}
+function loadGame(p) {
+  base(p); S.val = SU.parse(p); S.notes = Array(81).fill(0);
+  const t = gameTarget();
+  S.msg = `<p class="obj">Partie complète${t === 'beyond' ? ' : grille hors catégorie' : ''}.</p><p>${t === 'beyond' ? 'Le solveur de l\'app ne termine pas cette grille avec ses 26 techniques : il faut des chaînes plus longues (Alternating Inference Chains, Forcing Chains). Défi !' : `La technique la plus dure nécessaire est « ${esc(L[t].n)} ».`} « Indice » donne toujours l'étape la plus simple disponible.</p>`;
+  render();
+}
+
+// ---------- exercice guidé : « regarde ici » ----------
+function tour(st, s) {
+  const d = st.d, key = keyCells(st), T = [], u0 = st.units[0], u1 = st.units[1];
+  const add = (t, o = {}) => T.push(Object.assign({ t, cells: [], units: [], marks: [], focus: 0, x: false, no: [] }, o));
+  const inUnit = (u, dd) => UNITS[u].filter(i => !s.v[i] && has(s.c[i], dd));
+  const present = cells => [...new Set(cells.map(i => s.v[i]).filter(Boolean))].sort();
+  switch (st.t) {
+    case 'full-house': { const i = st.place[0][0];
+      add(`Regarde ${un(u0)} (en jaune pâle). Compte ses cases vides.`, { units: [u0] });
+      add(`Il n'en reste qu'une : ${cn(i)}.`, { units: [u0], cells: [i] });
+      add(`Les chiffres déjà présents sont ${dl(present(UNITS[u0]))}. Il manque seulement le ${d}.`, { units: [u0], cells: [i], marks: [[i, d, 'k']], x: true }); break; }
+    case 'hidden-single': { const i = st.place[0][0], empt = UNITS[u0].filter(j => !s.v[j]);
+      const blk = []; for (let j = 0; j < 81; j++) if (s.v[j] === d && empt.some(e => SU.sees(j, e))) blk.push(j);
+      add(`Prends le chiffre ${d}. Regarde ${un(u0)} : il n'y est pas encore. Où peut-il aller ?`, { units: [u0], focus: d });
+      add(`Repère les ${d} déjà placés autour (encadrés). Chacun bloque toute sa ligne, sa colonne et son bloc.`, { units: [u0], focus: d, cells: blk });
+      add(`Les cases hachurées sont bloquées par un ${d} ou déjà remplies. Il ne reste qu'une case libre : ${cn(i)}.`, { units: [u0], focus: d, cells: [i], no: empt.filter(j => j !== i), marks: [[i, d, 'k']], x: true }); break; }
+    case 'naked-single': { const i = st.place[0][0];
+      add(`Regarde la case ${cn(i)}.`, { cells: [i] });
+      add(`Elle voit sa ligne, sa colonne et son bloc (en jaune pâle), qui contiennent déjà ${dl(present(PEERS[i]))}.`, { cells: [i], units: UNIT_OF[i].slice() });
+      add(`De 1 à 9, il ne manque que le ${d} : c'est la seule possibilité.`, { cells: [i], units: UNIT_OF[i].slice(), marks: [[i, d, 'k']], x: true }); break; }
+    case 'pointing': case 'claiming':
+      add(`Prends le chiffre ${d} et regarde ${un(u0)}.`, { units: [u0], focus: d });
+      add(`Ses places possibles dans ${un(u0)} : ${cl(key)}. Elles sont toutes aussi dans ${un(u1)}.`, { units: [u0], cells: key, marks: st.marks, focus: d });
+      add(`Le ${d} de ${un(u0)} sera donc forcément dans ${un(u1)}. Et ${un(u1)} n'a qu'un seul ${d} : dans le reste de ${un(u1)}, il est impossible (en rouge).`, { units: [u0, u1], cells: key, marks: st.marks, x: true }); break;
+    case 'naked-pair': case 'naked-triple': case 'naked-quad': { const ds = [...new Set(st.marks.map(m => m[1]))].sort();
+      add(`Regarde ${un(u0)} et ses cases qui ont peu de candidats.`, { units: [u0] });
+      add(`${cl(key)} : à elles ${key.length}, elles n'ont que les candidats ${dl(ds)}.`, { units: [u0], cells: key, marks: st.marks });
+      add(`${key.length} cases pour ${key.length} chiffres : chacun y aura sa place. Ces chiffres sont donc impossibles ailleurs dans ${un(u0)}.`, { units: [u0], cells: key, marks: st.marks, x: true }); break; }
+    case 'hidden-pair': case 'hidden-triple': case 'hidden-quad': { const ds = [...new Set(st.marks.map(m => m[1]))].sort();
+      add(`Regarde ${un(u0)}. Pour chaque chiffre, compte ses places.`, { units: [u0] });
+      add(ds.map(x => `le ${x} n'a que ${inUnit(u0, x).map(cn).join(', ')}`).join(' ; ') + `. Ce sont toujours les mêmes ${key.length} cases.`, { units: [u0], cells: key, marks: st.marks });
+      add(`Ces ${key.length} cases sont réservées à ${dl(ds)} : leurs autres candidats sont faux.`, { units: [u0], cells: key, marks: st.marks, x: true }); break; }
+    case 'x-wing': case 'swordfish': case 'jellyfish': {
+      const n = st.units.length / 2, bs = st.units.slice(0, n), cv = st.units.slice(n);
+      const nm = a => `les ${a[0] < 9 ? 'lignes' : 'colonnes'} ${dl(a.map(u => u % 9 + 1))}`;
+      add(`Ne regarde que le chiffre ${d} : il s'allume dans toute la grille.`, { focus: d });
+      add(`Dans ${nm(bs)}, le ${d} n'a que ${n === 2 ? 'deux' : 'deux ou trois'} places chacune (base set).`, { units: bs, cells: key, marks: st.marks, focus: d });
+      add(`Toutes ces places tombent dans ${nm(cv)} (cover set).`, { units: [...bs, ...cv], cells: key, marks: st.marks, focus: d });
+      add(`Chacune des ${nm(bs).slice(4)} doit avoir un ${d}, forcément dans ${nm(cv)}. Ces ${n} « ${d} » remplissent donc ${nm(cv)} : ailleurs dans celles-ci, le ${d} est impossible (en rouge).`, { units: cv, cells: key, marks: st.marks, focus: d, x: true }); break; }
+    case 'xy-wing': {
+      const [P, A, Bc] = st.cells;
+      add('Ne regarde que les cases à 2 candidats (bi-value cells).');
+      add(`Le hinge (pivot) : ${cn(P)} {${digs(s.c[P]).join(',')}}.`, { cells: [P] });
+      add(`Il voit deux wings (pinces) : ${cn(A)} {${digs(s.c[A]).join(',')}} et ${cn(Bc)} {${digs(s.c[Bc]).join(',')}}. Elles partagent le ${d}.`, { cells: [P, A, Bc], marks: st.marks });
+      add(`Quel que soit le hinge, une des wings vaut ${d}. Les cases qui voient les deux wings perdent le ${d}.`, { cells: [P, A, Bc], marks: st.marks, x: true }); break; }
+    default: {
+      const intro = ['xyz-wing', 'w-wing', 'xy-chain', 'unique-rectangle', 'bug'].includes(st.t) ? 'Ne regarde que les cases à 2 candidats (et celle à 3 du motif).' : `Ne regarde que le chiffre ${d} : il s'allume dans toute la grille.`;
+      add(intro, { focus: ['xyz-wing', 'w-wing', 'xy-chain', 'unique-rectangle', 'bug'].includes(st.t) ? 0 : d });
+      const sent = st.txt.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÝÉL])/);
+      sent.forEach((t, k) => add(t, { units: st.units, cells: key, marks: k ? st.marks : st.marks.filter(m => m[2] !== 'a'), x: k === sent.length - 1 }));
+    }
+  }
+  const { t: _t, ...last } = T[T.length - 1];
+  add(st.place.length ? `À toi : place le ${st.place[0][1]} en ${cn(st.place[0][0])}.`
+    : `À toi : clique « Notes », puis barre ${st.elim.length > 1 ? 'les candidats rouges' : 'le candidat rouge'} (${st.elim.map(([i, x]) => `${x} en ${cn(i)}`).join(', ')}). Clique un petit chiffre pour le barrer.`,
+    Object.assign(last, { act: true }));
+  return T;
+}
+
+// ---------- rendu ----------
+function view() {
+  const v = { cells: [], units: [], marks: [], elim: [], place: [], focus: 0, no: [] };
+  if (S.mode === 'guide' && S.tour && !S.won) { const g = S.tour[S.ti]; return { cells: g.cells, units: g.units, marks: g.marks, elim: g.x ? S.target.elim : [], place: g.x ? S.target.place : [], focus: g.focus, no: g.no }; }
+  if (S.mode === 'spot') v.cells = [...S.found];
+  const h = S.hint;
+  if (h) { if (S.lvl >= 1) v.units = h.units; if (S.lvl >= 2) { v.cells = h.cells; v.marks = h.marks; } if (S.lvl >= 3) { v.elim = h.elim; v.place = h.place; } }
+  return v;
+}
+function gridHTML(val, notes, giv, vw, focus, sel = -1, bad = null) {
+  const hl = new Set(vw.cells), no = new Set(vw.no), zone = new Set(), mk = new Map();
+  for (const u of vw.units) for (const i of UNITS[u]) zone.add(i);
+  for (const [i, d, c] of vw.marks) mk.set(i * 10 + d, c);
+  for (const [i, d] of vw.elim) mk.set(i * 10 + d, 'x');
+  for (const [i, d] of vw.place) mk.set(i * 10 + d, 'k');
+  const peers = sel >= 0 ? new Set(PEERS[sel]) : new Set();
+  let html = '';
+  for (let i = 0; i < 81; i++) {
+    const v = val[i], cls = ['c'];
+    if (giv[i]) cls.push('g');
+    if (i === sel) cls.push('sel'); else if (hl.has(i)) cls.push('hl'); else if (focus && v === focus) cls.push('same'); else if (zone.has(i)) cls.push('zone'); else if (peers.has(i)) cls.push('peer');
+    if (no.has(i)) cls.push('no');
+    if (bad && v && !giv[i] && v !== bad[i]) cls.push('bad');
+    let inner = '';
+    if (v) inner = v;
+    else {
+      let sp = '';
+      for (let d = 1; d <= 9; d++) {
+        const m = mk.get(i * 10 + d), on = has(notes[i], d);
+        if (!on && !m) { sp += '<span></span>'; continue; }
+        sp += `<span class="${m || (focus === d ? 'f' : '')}${on ? '' : ' gh'}">${d}</span>`;
+      }
+      inner = `<div class="n">${sp}</div>`;
+    }
+    html += `<div class="${cls.join(' ')}" data-i="${i}" role="gridcell" aria-label="${cn(i)}${v ? ' ' + v : ''}">${inner}</div>`;
+  }
+  return html;
+}
+function render() {
+  const vw = view(), focus = S.mode === 'guide' && S.tour && !S.won ? vw.focus : (vw.focus || S.focus);
+  const html = gridHTML(S.val, S.notes, S.giv, vw, focus, S.sel, S.checkBad ? S.sol : null);
+  $('play').dataset.mode = S.mode;
+  $('board').innerHTML = html;
+  const cnt = Array(10).fill(0); S.val.forEach(v => v && cnt[v]++);
+  $('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-d="${d}" class="${focus === d ? 'on' : ''} ${cnt[d] >= 9 ? 'gone' : ''}" aria-label="Chiffre ${d}">${d}<small>${9 - cnt[d] || '✓'}</small></button>`).join('');
+  $('bNotes').setAttribute('aria-pressed', S.noteMode);
+  $('bApply').disabled = !(S.hint && S.lvl >= 3) || S.mode === 'guide';
+  $('bHint').disabled = S.mode === 'guide' && !S.won;
+  $('bHint').textContent = S.hint && S.lvl < 3 ? `Indice ${S.lvl + 1}/3` : 'Indice';
+  $('bNew').textContent = S.mode !== 'game' && S.won ? 'Exercice suivant' : 'Nouvelle grille';
+  renderCoach();
+}
+function renderCoach() {
+  let h = S.msg;
+  if (S.mode === 'guide' && S.tour && !S.won) {
+    const g = S.tour[S.ti], n = S.tour.length;
+    h += `<div class="gstep">Étape ${S.ti + 1} sur ${n}</div><p class="gtext">${esc(g.t)}</p>
+      <div class="gnav"><button class="btn" data-g="-1" ${S.ti ? '' : 'disabled'}>← Précédent</button>${g.act ? '<button class="btn" data-g="show">Montre-moi</button>' : '<button class="btn pri" data-g="1">Suivant →</button>'}</div>`;
+  } else if (S.hint) {
+    const st = S.hint, name = L[st.t] ? L[st.t].n : st.t;
+    if (S.lvl >= 1) h += `<p><b>Piste :</b> ${esc(focusText(st, name))}</p>`;
+    if (S.lvl >= 2) h += `<p>Le motif est surligné en jaune${st.marks.length ? ', les candidats clés sont en couleur' : ''}.</p>`;
+    if (S.lvl >= 3) h += `<p><b>Explication :</b> ${esc(st.txt)}</p>`;
+  }
+  $('coach').innerHTML = h;
+}
+$('coach').addEventListener('click', e => {
+  const b = e.target.closest('button[data-g]'); if (!b) return;
+  if (b.dataset.g === 'show') { applyStep(S.target); S.won = true; S.hint = S.target; S.lvl = 3; S.msg = '<p>Voilà l\'étape appliquée. Relis l\'explication ci-dessous, puis « Exercice suivant » pour un nouvel exemple guidé.</p>'; render(); return; }
+  S.ti = Math.max(0, Math.min(S.tour.length - 1, S.ti + +b.dataset.g)); render();
+});
+function focusText(st, name) {
+  const where = st.units.length && !['naked-single', 'xy-wing', 'xyz-wing', 'w-wing', 'xy-chain'].includes(st.t) ? ` Regarde ${un(st.units[0])}.` : '';
+  const dig = st.d && !['naked-pair', 'hidden-pair', 'naked-triple', 'hidden-triple', 'naked-quad', 'hidden-quad', 'unique-rectangle'].includes(st.t) ? ` Concentre-toi sur le chiffre ${st.d}.` : '';
+  return `technique « ${name} ».${dig}${where}`;
+}
+
+// ---------- interactions ----------
+const dropFeedback = () => { S.msg = S.msg.replace(/<p class="(ok|err)">.*?<\/p>$/, ''); };
+function flash(t, ok) { dropFeedback(); S.msg += `<p class="${ok ? 'ok' : 'err'}">${esc(t)}</p>`; }
+function snap() { S.undo.push({ val: S.val.slice(), notes: S.notes.slice() }); if (S.undo.length > 200) S.undo.shift(); }
+function clearHint() { if (S.mode === 'game') { S.hint = null; S.lvl = 0; } }
+function place(i, d) {
+  if (i < 0 || S.giv[i]) return;
+  if (S.mode === 'spot' && !S.won) { flash('En Repérage, clique simplement les cases du motif.'); render(); return; }
+  snap();
+  if (S.noteMode && !S.val[i]) S.notes[i] ^= bit(d);
+  else { if (S.val[i] === d) S.val[i] = 0; else { S.val[i] = d; S.notes[i] = 0; for (const j of PEERS[i]) S.notes[j] &= ~bit(d); } }
+  S.focus = d; clearHint(); afterMove(i, d);
+}
+function erase() { const i = S.sel; if (i < 0 || S.giv[i]) return; snap(); S.val[i] = 0; S.notes[i] = 0; clearHint(); afterMove(); }
+function afterMove(i, d) {
+  S.checkBad = false;
+  if ((S.mode === 'ex' || S.mode === 'guide') && !S.won) checkEx(i, d);
+  if (S.val.every((v, k) => v === S.sol[k]) && !S.won) { S.won = true; if (S.mode === 'game') S.msg = '<p class="ok">Grille terminée, bravo !</p><p>« Nouvelle grille » pour en lancer une autre du même niveau.</p>'; }
+  render();
+}
+function success(st, text) {
+  S.won = true; S.hint = st; S.lvl = 3;
+  if (S.mode !== 'guide') { store.done[S.tech] = (store.done[S.tech] || 0) + 1; save(); renderNav(); renderLesson(); }
+  const n = store.done[S.tech];
+  S.msg = `<p class="ok">${text}</p>${S.mode !== 'guide' && n === 3 ? '<p class="ok">Technique maîtrisée : 3 exercices réussis.</p>' : ''}<p>${S.mode === 'guide' ? 'Quand tu te sens prêt, passe en Repérage puis en Solo.' : 'Clique « Exercice suivant » pour continuer.'}</p>`;
+}
+function checkEx(i, d) {
+  // vraies erreurs : mauvais chiffre posé, ou candidat de la solution effacé
+  if (i !== undefined && S.val[i] && S.val[i] !== S.sol[i]) { flash(`Ce n'est pas le bon chiffre pour ${cn(i)}. Annule (Ctrl+Z) et regarde à nouveau.`); return; }
+  if (!NO_NOTES_T.includes(S.tech)) for (let k = 0; k < 81; k++) if (!S.val[k] && has(S.init[k], S.sol[k]) && !has(S.notes[k], S.sol[k])) { flash(`Attention : tu as effacé un candidat qui est en fait la bonne réponse de ${cn(k)}. Annule (Ctrl+Z).`); return; }
+  const done = S.inst.find(st => st.place.length ? st.place.every(([c, v]) => S.val[c] === v) : st.elim.every(([c, v]) => !S.val[c] && !has(S.notes[c], v)));
+  if (done) { success(done, S.mode === 'guide' ? 'Bien joué, c\'est exactement ça !' : 'Bravo, tu l\'as trouvé seul !'); return; }
+  if (d && S.noteMode && i !== undefined) {
+    dropFeedback();
+    if (S.inst.some(st => st.elim.some(([c, v]) => c === i && v === d)) && !has(S.notes[i], d)) flash('Bonne élimination. Il en reste dans ce motif : continue.', true);
+  }
+}
+function spotClick(i) {
+  if (S.won) return;
+  const ok = S.inst.some(st => keyCells(st).includes(i));
+  if (!ok) { flash(`${cn(i)} ne fait pas partie d'un motif « ${L[S.tech].n} ». Regarde ailleurs.`); render(); return; }
+  if (S.found.has(i)) S.found.delete(i); else S.found.add(i);
+  const done = S.inst.find(st => keyCells(st).every(c => S.found.has(c)));
+  if (done) success(done, 'Motif trouvé ! Les éliminations (en rouge) et l\'explication sont affichées.');
+  else { const need = Math.min(...S.inst.filter(st => keyCells(st).some(c => S.found.has(c))).map(st => keyCells(st).filter(c => !S.found.has(c)).length)); flash(isFinite(need) ? `Oui, cette case en fait partie. Encore ${need} à trouver.` : 'Case retirée.', true); }
+  render();
+}
+$('board').addEventListener('click', e => {
+  const c = e.target.closest('.c'); if (!c) return; const i = +c.dataset.i;
+  if (S.mode === 'spot') { S.sel = -1; spotClick(i); return; }
+  const sp = e.target.closest('.n span'); // en mode notes, cliquer un petit chiffre le bascule
+  if (S.noteMode && sp && sp.textContent && !S.val[i]) { S.sel = i; place(i, +sp.textContent); return; }
+  S.sel = i; if (S.val[i]) S.focus = S.val[i]; render();
+});
+$('pad').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = +b.dataset.d; if (S.sel >= 0 && !S.giv[S.sel] && S.mode !== 'spot') place(S.sel, d); else { S.focus = S.focus === d ? 0 : d; render(); } });
+$('bNotes').onclick = () => { S.noteMode = !S.noteMode; render(); };
+$('bErase').onclick = erase;
+$('bUndo').onclick = undo;
+function undo() { const u = S.undo.pop(); if (!u) return; S.val = u.val; S.notes = u.notes; clearHint(); if (S.mode !== 'game' && !S.won) dropFeedback(); render(); }
+$('bAuto').onclick = () => { snap(); const c = SU.initCands(S.val); for (let i = 0; i < 81; i++) if (!S.val[i]) S.notes[i] = (S.mode !== 'game' && S.init && !NO_NOTES_T.includes(S.tech)) ? S.init[i] & c[i] : c[i]; clearHint(); render(); };
+$('bNew').onclick = newPuzzle;
+$('bHint').onclick = hint;
+function applyStep(h) {
+  snap();
+  // une élimination n'existe que dans des notes : on écrit d'abord les candidats des cases sans notes
+  if (h.elim.length) { const s = userState(); for (let i = 0; i < 81; i++) if (!S.val[i] && !S.notes[i]) S.notes[i] = s.c[i]; }
+  for (const [i, d] of h.place) { S.val[i] = d; S.notes[i] = 0; for (const j of PEERS[i]) S.notes[j] &= ~bit(d); }
+  for (const [i, d] of h.elim) S.notes[i] &= ~bit(d);
+}
+$('bApply').onclick = () => {
+  const h = S.hint; if (!h) return; applyStep(h);
+  if (S.mode !== 'game' && !S.won) { S.won = true; S.msg = '<p>Étape appliquée. Relis l\'explication, puis passe à l\'exercice suivant : il comptera s\'il est trouvé sans « Appliquer ».</p>'; }
+  else { S.hint = null; S.lvl = 0; }
+  afterMove();
+};
+function userState() {
+  const v = S.val.slice(), fresh = SU.initCands(v), c = fresh.map((m, i) => v[i] ? 0 : (S.notes[i] ? S.notes[i] & m : m));
+  return { v, c };
+}
+function hint() {
+  if (S.mode === 'guide' && !S.won) return;
+  if (S.hint && S.lvl < 3) { S.lvl++; render(); return; }
+  if (S.mode !== 'game' && !S.won) { S.hint = S.target; S.lvl = 1; render(); return; }
+  const bad = S.val.findIndex((v, i) => v && v !== S.sol[i]);
+  if (bad >= 0) { S.checkBad = true; S.sel = bad; flash(`Il y a une erreur : ${cn(bad)} ne contient pas le bon chiffre (en rouge).`); render(); return; }
+  const s = userState(), lost = s.c.findIndex((m, i) => !s.v[i] && !has(m, S.sol[i]));
+  if (lost >= 0) { flash(`Une de tes notes en ${cn(lost)} a effacé la bonne réponse. Clique « Candidats auto » pour repartir de notes justes.`); render(); return; }
+  if (S.won && S.mode === 'game') return;
+  const st = SU.nextStep(s);
+  if (!st) { flash('Aucune des 26 techniques de l\'app ne s\'applique ici. Il faut une chaîne plus longue (Alternating Inference Chains, Forcing Chains) : pose la question dans l\'onglet Questions.'); render(); return; }
+  S.hint = st; S.lvl = 1; render();
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest?.('textarea,input')) return;
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[1-9]$/.test(k)) { if (S.sel >= 0) place(S.sel, +k); else { S.focus = +k; render(); } }
+  else if (k === 'Backspace' || k === 'Delete' || k === '0') erase();
+  else if (k === 'n' || k === 'N') { S.noteMode = !S.noteMode; render(); }
+  else if (k === 'h' || k === 'H') hint();
+  else if (k === 'Enter' && S.mode === 'guide' && S.tour && !S.won && !S.tour[S.ti].act) { S.ti++; render(); }
+  else if (k.startsWith('Arrow')) { e.preventDefault(); let i = S.sel < 0 ? 40 : S.sel; const r = R[i], c = C[i];
+    i = k === 'ArrowUp' ? ((r + 8) % 9) * 9 + c : k === 'ArrowDown' ? ((r + 1) % 9) * 9 + c : k === 'ArrowLeft' ? r * 9 + (c + 8) % 9 : r * 9 + (c + 1) % 9; S.sel = i; render(); }
+  else if (k === 'Escape') { S.sel = -1; $('pop').hidden = true; render(); }
+});
+
+// ---------- onglets & questions ----------
+const VIEWS = { cours: 'vCours', train: 'vTrain', lex: 'vLex', q: 'vQ' };
+function showView(v) {
+  for (const [k, id] of Object.entries(VIEWS)) $(id).hidden = k !== v;
+  document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  $('pop').hidden = true; scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  const v = e.target.closest('button[data-v]'); if (v) { showView(v.dataset.v); return; }
+  const go = e.target.closest('button[data-go]');
+  if (go) { if (go.dataset.go !== S.mode || !S.p) { S.mode = go.dataset.go; renderModes(); newPuzzle(); } showView('train'); return; }
+  const ex = e.target.closest('button[data-ex]');
+  if (ex) { const p = BANK.pool[BANK.ex[S.tech][+ex.dataset.ex]]; S.mode = 'guide'; renderModes(); loadEx(p, SU.grade(p, S.tech)); showView('train'); }
+});
+$('chips').innerHTML = FAQ.map((f, k) => `<button data-k="${k}">${esc(f[0])}</button>`).join('');
+const chat = [];
+function addMsg(role, text, wait) { const d = document.createElement('div'); d.className = 'msg ' + (role === 'user' ? 'mu' : 'mc') + (wait ? ' wait' : ''); d.textContent = text; $('log').appendChild(d); $('log').scrollTop = 1e9; return d; }
+$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [q, a] = FAQ[+b.dataset.k]; addMsg('user', q); addMsg('assistant', a); chat.push({ role: 'user', content: q }, { role: 'assistant', content: a }); };
+function context() {
+  const g = []; for (let r = 0; r < 9; r++) g.push(S.val.slice(r * 9, r * 9 + 9).map(v => v || '.').join(''));
+  const s = userState(), cands = []; for (let i = 0; i < 81; i++) if (!S.val[i]) cands.push(`${cn(i)}:${digs(s.c[i]).join('')}`);
+  const nx = SU.nextStep(s);
+  return `Tu es un coach de sudoku pédagogue, intégré à une app d'apprentissage. Réponds en français, clairement, en 200 mots maximum sauf demande contraire, sans markdown lourd (pas de tableaux). Nomme toujours les techniques avec leur nom anglais tel qu'utilisé sur SudokuWiki.org (Hidden Singles, Naked Pairs, Pointing Pairs, Box/Line Reduction, X-Wing, Y-Wing, Simple Colouring, X-Cycles, XY-Chain, Alternating Inference Chains, Almost Locked Sets, Forcing Chains…), en ajoutant si utile le nom français entre parenthèses ; idem pour strong link / weak link. Notation des cases : L(ligne)C(colonne), de 1 à 9 ; blocs numérotés 1 à 9 de gauche à droite puis de haut en bas. Si on te demande de l'aide sur la grille, guide par étapes (« regarde ici… ») plutôt que de donner toute la solution, sauf si on te la demande. Ne donne une déduction sur la grille que si tu l'as vérifiée sur les candidats fournis.
+Technique étudiée : ${L[S.tech].n} (niveau SudokuWiki : ${lvlOf(S.tech)}). Mode : ${MODES[S.mode]}.
+Grille actuelle (ligne par ligne, . = vide) :
+${g.join('\n')}
+Candidats valides des cases vides : ${cands.join(' ')}
+${S.hint ? 'Indice affiché par l\'app : ' + S.hint.txt : ''}
+Technique la plus simple disponible selon le solveur de l'app : ${nx ? L[nx.t].n + ' — ' + nx.txt : 'aucune parmi les 26 de l\'app'}`;
+}
+let sample = null, busy = false;
+$('ask').addEventListener('submit', async e => {
+  e.preventDefault(); const q = $('q').value.trim(); if (!q || busy) return;
+  $('q').value = ''; addMsg('user', q);
+  if (!sample) { addMsg('assistant', 'Les questions libres marchent quand la page est ouverte dans Claude. En attendant, les questions fréquentes ci-dessus ont leur réponse, et la Leçon détaille chaque technique.'); return; }
+  busy = true; $('send').disabled = true;
+  const out = addMsg('assistant', 'Réflexion…', true);
+  const msgs = [...chat.slice(-10), { role: 'user', content: context() + '\n\nQuestion : ' + q }];
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  try {
+    const r = await sample(msgs, { cache: false, onText: ({ text }) => { out.classList.remove('wait'); out.textContent = text; $('log').scrollTop = 1e9; } });
+    out.classList.remove('wait'); out.textContent = r.text; chat.push({ role: 'user', content: q }, { role: 'assistant', content: r.text });
+  } catch (err) {
+    out.classList.remove('wait');
+    out.textContent = err && err.code === 'rate_limited' ? 'Trop de questions d\'un coup : réessaie dans un moment.' : err && err.code === 'not_granted' ? 'L\'accès à Claude n\'a pas été autorisé pour cette page.' : 'Je n\'ai pas pu répondre (' + (err && err.message || 'erreur') + ').';
+  }
+  busy = false; $('send').disabled = false;
+});
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('ask').requestSubmit(); } });
+addMsg('assistant', 'Salut ! Pose-moi n\'importe quelle question sur le sudoku : une technique, une case de la grille affichée, une stratégie… Je vois la grille et tes candidats.');
+(async () => { try { sample = window.claude && await window.claude.use('sample'); } catch (e) { sample = null; }
+  if (!sample) $('qnote').textContent = 'Questions libres disponibles dans Claude ; ici, seules les questions fréquentes répondent.'; })();
+
+// application de bureau : bouton d'installation (app Claude sur Mac/Windows), icône dans la fenêtre de l'app
+function appIcon() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+  const w = 224 / 3, m = k => 16 + (k + .5) * w; // 3×3 grandes cases : lisible même en petite icône
+  g.fillStyle = '#ffe45c'; g.fillRect(16 + w, 16 + w, w, w);
+  g.strokeStyle = '#141414'; g.lineWidth = 10; g.lineCap = 'square';
+  for (let k = 0; k <= 3; k++) { const x = 16 + k * w; g.beginPath(); g.moveTo(x, 16); g.lineTo(x, 240); g.stroke(); g.beginPath(); g.moveTo(16, x); g.lineTo(240, x); g.stroke(); }
+  g.font = '800 56px Archivo, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#141414'; g.fillText('9', m(1), m(1) + 3);
+  g.fillStyle = '#1f5fd6'; g.fillText('5', m(0), m(0) + 3); g.fillText('3', m(2), m(2) + 3);
+  return c.toDataURL('image/png');
+}
+(async () => {
+  let desktop = null; try { desktop = window.claude && await window.claude.use('desktop'); } catch (e) {}
+  if (desktop?.app) { desktop.app.dock.setIcon(appIcon()).catch(() => {}); return; } // déjà dans la fenêtre de l'app
+  const btn = $('install');
+  const offer = st => {
+    const open = st === 'installed' && desktop.install.open;
+    btn.hidden = !(open || st === 'available'); if (btn.hidden) return;
+    btn.textContent = open ? 'Ouvrir l\'application' : '⤓ Installer comme application';
+    btn.onclick = () => desktop.install[open ? 'open' : 'request']().then(r => { if (r !== 'opened' && r !== 'cancelled') offer(r); }, () => {});
+  };
+  if (desktop?.install) try { offer(await desktop.install.state()); } catch (e) {}
+})();
+
+const start = location.hash.slice(1);
+choose(L[start] ? start : (L[store.last] ? store.last : 'regles'));
+}
+
+</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
